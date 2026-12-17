@@ -118,6 +118,8 @@ class SecretaryActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(footer)
         setContentView(root)
+        root.requestApplyInsets()
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         intent.getStringExtra(EXTRA_INITIAL_INSTRUCTION)?.takeIf { it.isNotBlank() }?.let { instruction ->
             eventTitle?.setText(instruction)
             toast("Instruction received. Review the title and choose the date and time before creating it.")
