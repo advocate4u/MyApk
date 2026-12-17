@@ -139,18 +139,19 @@ class MainActivity : Activity() {
             })
             when (tab) {
                 "Home" -> {
+                    content.addView(sectionLabel(
+                        "YOUR PRIVATE HINDI-ENGLISH ASSISTANT",
+                        "Write, speak, listen and work with your own documents — with local-first processing on this phone."
+                    ))
                     content.addView(TextView(this).apply {
-                        text = "Your private Hindi-English assistant"
-                        textSize = 18f
-                        setTextColor(Color.rgb(55, 70, 90))
-                        setPadding(0, 12, 0, 8)
+                        text = "●  PRIVATE BY DESIGN     •     HINDI + ENGLISH"
+                        textSize = 10f
+                        letterSpacing = 0.04f
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        setTextColor(Color.rgb(39, 112, 91))
+                        setPadding(dp(12), dp(12), dp(12), dp(8))
                     })
-                    content.addView(TextView(this).apply {
-                        text = "Write, speak, listen and work with your own documents — on this device."
-                        textSize = 14f
-                        setTextColor(Color.rgb(95, 108, 125))
-                        setPadding(0, 0, 0, 18)
-                    })
+                    content.addView(sectionLabel("QUICK ACCESS", "Open a workspace or phone tool."))
                     content.addView(button("✍  Open writing assistant") { show("Assistant") })
                     content.addView(button("🎙  Start voice dictation") {
                         show("Assistant")
