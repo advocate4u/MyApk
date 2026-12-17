@@ -22,6 +22,7 @@ import android.graphics.Color
 import android.text.InputType
 import android.speech.tts.TextToSpeech
 import java.util.Locale
+import com.myapk.assistant.core.config.AssistantSettings
 
 class MainActivity : Activity() {
     private lateinit var editor: EditText
@@ -112,6 +113,7 @@ class MainActivity : Activity() {
             toast("Allow display over other apps, then return here.")
             return
         }
+        AssistantSettings.save(this, AssistantSettings.load(this).copy(floatingEnabled = true))
         getSharedPreferences("assistant", MODE_PRIVATE).edit().putBoolean("edge_enabled", true).apply()
         val serviceIntent = Intent(this, EdgeHandleService::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent) else startService(serviceIntent)
@@ -119,6 +121,7 @@ class MainActivity : Activity() {
     }
 
     private fun disableEdgeHandle() {
+        AssistantSettings.save(this, AssistantSettings.load(this).copy(floatingEnabled = false))
         getSharedPreferences("assistant", MODE_PRIVATE).edit().putBoolean("edge_enabled", false).putBoolean("pending_enable", false).apply()
         stopService(Intent(this, EdgeHandleService::class.java))
         toast("Edge handle disabled")
@@ -128,6 +131,7 @@ class MainActivity : Activity() {
         super.onResume()
         val prefs = getSharedPreferences("assistant", MODE_PRIVATE)
         if (prefs.getBoolean("pending_enable", false) && Settings.canDrawOverlays(this)) {
+            AssistantSettings.save(this, AssistantSettings.load(this).copy(floatingEnabled = true))
             prefs.edit().putBoolean("pending_enable", false).putBoolean("edge_enabled", true).apply()
             val serviceIntent = Intent(this, EdgeHandleService::class.java)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent) else startService(serviceIntent)
