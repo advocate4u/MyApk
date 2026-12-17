@@ -24,12 +24,20 @@ import android.speech.tts.TextToSpeech
 import java.util.Locale
 import com.myapk.assistant.core.config.AssistantSettings
 import com.myapk.assistant.security.SecurityStore
+import com.myapk.assistant.speech.OfflineAudioRecorder
+import com.myapk.assistant.speech.SpeechModelStore
+import com.myapk.assistant.speech.WhisperNative
+import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     private lateinit var editor: EditText
     private lateinit var language: Spinner
     private var recognizer: SpeechRecognizer? = null
     private var listening = false
+    private var offlineRecorder: OfflineAudioRecorder? = null
+    private val speechExecutor = Executors.newSingleThreadExecutor()
+    private val speechModels by lazy { SpeechModelStore(this) }
+    private val speechModelRequestCode = 2402
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private val languages = listOf("English (India)" to "en-IN", "हिन्दी (भारत)" to "hi-IN")
@@ -100,6 +108,7 @@ class MainActivity : Activity() {
         root.addView(button("⚙ Settings & accessibility") { showAssistantSettings() }.apply {
             contentDescription = "Open MyAssist settings, floating assistant and performance options"
         }, LinearLayout.LayoutParams(-1, 50).apply { bottomMargin = 8 })
+        root.addView(button("Import offline speech model") { chooseSpeechModel() }, LinearLayout.LayoutParams(-1, 48))
         root.addView(TextView(this).apply {
             text = "YOUR ASSISTANT TOOLS"
             textSize = 12f
@@ -292,50 +301,86 @@ class MainActivity : Activity() {
         }
     }
 
+
+    private fun chooseSpeechModel() {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Import an offline speech model")
+            .setMessage("Choose a multilingual whisper.cpp GGML model already stored on your phone. For S21 FE, begin with ggml-tiny.bin; ggml-base.bin may be more accurate but uses more memory. MyAssist does not download models or use the internet.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Choose file") { _, _ ->
+                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    type = "application/octet-stream"
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                }, speechModelRequestCode)
+            }.show()
+    }
+
+    @Deprecated("Activity result API retained for this Activity's existing callback structure")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == speechModelRequestCode && resultCode == Activity.RESULT_OK) {
+            val uri = data?.data ?: return
+            toast("Importing model locally…")
+            speechExecutor.execute {
+                try {
+                    val model = speechModels.import(this, uri)
+                    runOnUiThread { toast("Offline model imported: ${model.bytes / (1024 * 1024)} MB. Dictation is ready.") }
+                } catch (error: Exception) {
+                    runOnUiThread { toast("Model import failed: ${error.message ?: "invalid model"}") }
+                }
+            }
+        }
+    }
+
     private fun startDictation() {
-        android.app.AlertDialog.Builder(this).setTitle("Offline voice input is not available yet").setMessage("Android SpeechRecognizer may use network services. MyAssist blocks it to preserve offline-only operation. Offline whisper.cpp is planned for Phase 2. You can type instead.").setPositiveButton("OK", null).show()
-        return
-        /* Phase 2: replace this disabled system-provider path with a verified local engine. */
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-            toast("No speech recognition service is available. Install/enable a speech service.")
+        val model = try { speechModels.current() } catch (_: Exception) { null }
+        if (model == null) {
+            android.app.AlertDialog.Builder(this)
+                .setTitle("Offline speech model required")
+                .setMessage("Import a valid multilingual whisper.cpp GGML model first. MyAssist will not fall back to Android SpeechRecognizer or any online service.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Import model") { _, _ -> chooseSpeechModel() }
+                .show()
             return
         }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 41)
             return
         }
-        val sr = SpeechRecognizer.createSpeechRecognizer(this)
-        recognizer = sr
-        sr.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) { listening = true; toast("Listening…") }
-            override fun onBeginningOfSpeech() {}
-            override fun onRmsChanged(rmsdB: Float) {}
-            override fun onBufferReceived(buffer: ByteArray?) {}
-            override fun onEndOfSpeech() { listening = false }
-            override fun onError(error: Int) { listening = false; toast("Speech recognition error: $error") }
-            override fun onResults(results: Bundle?) {
-                listening = false
-                val words = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
-                if (words.isNotBlank()) {
-                    val old = editor.text.toString()
-                    editor.setText(if (old.isBlank()) words else old.trimEnd() + " " + words)
-                    editor.setSelection(editor.text.length)
+        if (listening) return
+        listening = true
+        val recorder = OfflineAudioRecorder(this)
+        offlineRecorder = recorder
+        toast("Listening offline… Speak clearly. Maximum 30 seconds.")
+        speechExecutor.execute {
+            try {
+                val pcm = recorder.record()
+                if (pcm.isEmpty()) throw IllegalStateException("No audio captured.")
+                runOnUiThread { toast("Transcribing on this phone…") }
+                val lang = if (language.selectedItemPosition == 1) "hi" else "en"
+                val result = WhisperNative.nativeTranscribe(model.file.absolutePath, pcm, lang)
+                runOnUiThread {
+                    if (result.startsWith("ERROR:")) {
+                        toast("Offline transcription failed. Check the model file and available memory.")
+                    } else if (result.isBlank()) {
+                        toast("No speech detected. Please try again.")
+                    } else {
+                        val old = editor.text.toString()
+                        editor.setText(if (old.isBlank()) result.trim() else old.trimEnd() + " " + result.trim())
+                        editor.setSelection(editor.text.length)
+                        toast("Offline transcription complete.")
+                    }
                 }
+            } catch (error: Exception) {
+                runOnUiThread { toast("Offline dictation: ${error.message ?: "unable to record"}") }
+            } finally {
+                listening = false
+                offlineRecorder = null
             }
-            override fun onPartialResults(partialResults: Bundle?) {}
-            override fun onEvent(eventType: Int, params: Bundle?) {}
-        })
-        val lang = languages[language.selectedItemPosition].second
-        val request = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang)
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
         }
-        sr.startListening(request)
     }
 
-    private fun stopDictation() { recognizer?.stopListening(); listening = false }
+    private fun stopDictation() { offlineRecorder?.stop(); recognizer?.stopListening(); listening = false }
 
     // Uses Android's installed/default TTS engine; no voice engine is bundled in this APK.
     private fun speakText() {
@@ -387,6 +432,8 @@ class MainActivity : Activity() {
     }
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
     override fun onDestroy() {
+        offlineRecorder?.stop()
+        speechExecutor.shutdownNow()
         recognizer?.destroy()
         recognizer = null
         tts?.stop()
