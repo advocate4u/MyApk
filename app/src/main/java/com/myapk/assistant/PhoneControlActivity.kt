@@ -316,7 +316,7 @@ class PhoneControlActivity : Activity() {
                     else -> toggleTorch()
                 }
             }
-            matches("bluetooth", "ब्लूटूथ", "earbud", "pair", "connect device", "डिवाइस जोड़", "पेयर", "कनेक्ट ब्लूटूथ") ->
+            matches("bluetooth", "ब्लूटूथ", "earbud", "pair", "connect device", "connect new device", "new device", "paired device", "connect to paired", "डिवाइस जोड़", "पेयर", "कनेक्ट ब्लूटूथ") ->
                 openPanel("android.settings.panel.action.BLUETOOTH", Settings.ACTION_BLUETOOTH_SETTINGS)
 
             matches("mobile data", "sim", "मोबाइल डेटा", "मोबाइल इंटरनेट", "सिम सेटिंग", "डेटा चालू", "डेटा बंद") ->
