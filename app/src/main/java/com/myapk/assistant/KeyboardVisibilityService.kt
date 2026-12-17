@@ -26,10 +26,12 @@ import android.view.accessibility.AccessibilityWindowInfo
  * It never reads typed text, password values, or editable node contents.
  */
 class KeyboardVisibilityService : AccessibilityService() {
+    @Volatile private var lastPublishedVisibility: Boolean? = null
+
     private val queryReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == EdgeHandleService.ACTION_QUERY_KEYBOARD_VISIBILITY) {
-                publishKeyboardVisibility()
+                publishKeyboardVisibility(force = true)
             }
         }
     }
@@ -47,9 +49,10 @@ class KeyboardVisibilityService : AccessibilityService() {
         serviceInfo = serviceInfo.apply {
             // Window lifecycle events are sufficient; do not subscribe to focused-view events.
             eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
-                AccessibilityEvent.TYPE_WINDOWS_CHANGED
+                AccessibilityEvent.TYPE_WINDOWS_CHANGED or
+                AccessibilityEvent.TYPE_VIEW_FOCUSED
             feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
-            flags = AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
             notificationTimeout = 150
         }
         ContextCompat.registerReceiver(
@@ -126,18 +129,23 @@ class KeyboardVisibilityService : AccessibilityService() {
     override fun onDestroy() {
         runCatching { unregisterReceiver(queryReceiver) }
         runCatching { unregisterReceiver(insertionReceiver) }
-        publishVisibility(false)
+        publishVisibility(false, force = true)
         super.onDestroy()
     }
 
-    private fun publishKeyboardVisibility() {
-        val isKeyboardVisible = windows.orEmpty().any { window ->
+    private fun publishKeyboardVisibility(force: Boolean = false) {
+        // Some Android builds briefly make the window list unavailable during transitions.
+        // Treat that as unknown/no change rather than forcing a false keyboard state.
+        val currentWindows = runCatching { windows }.getOrNull() ?: return
+        val isKeyboardVisible = currentWindows.any { window ->
             window.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD
         }
-        publishVisibility(isKeyboardVisible)
+        publishVisibility(isKeyboardVisible, force)
     }
 
-    private fun publishVisibility(visible: Boolean) {
+    private fun publishVisibility(visible: Boolean, force: Boolean = false) {
+        if (!force && lastPublishedVisibility == visible) return
+        lastPublishedVisibility = visible
         sendBroadcast(
             Intent(EdgeHandleService.ACTION_KEYBOARD_VISIBILITY_CHANGED)
                 .setPackage(packageName)

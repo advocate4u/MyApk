@@ -49,6 +49,7 @@ class MainActivity : Activity() {
     private val speechModelRequestCode = 2402
     private val knowledgeRequestCode = 2403
     private var selectedTab = "Home"
+    private var navigateHome: (() -> Unit)? = null
     private val knowledgeDir by lazy { File(filesDir, "knowledge-documents").apply { mkdirs() } }
     private var tts: TextToSpeech? = null
     private var ttsReady = false
@@ -359,6 +360,7 @@ class MainActivity : Activity() {
                 else -> { content.addView(button("Phone Control Center") { startActivity(Intent(this@MainActivity, PhoneControlActivity::class.java)) }); content.addView(button("Floating assistant & performance settings") { showAssistantSettings() }); content.addView(button("Enable floating A button") { enableEdgeHandle() }); content.addView(button("Keyboard detection setup") { startActivity(Intent(this@MainActivity, KeyboardSetupActivity::class.java)) }); content.addView(button("Disable floating A button") { disableEdgeHandle() }); content.addView(button("Import offline speech model") { chooseSpeechModel() }); content.addView(TextView(this).apply { text = "Local-first privacy. Microphone and overlay permissions are requested only when needed."; setPadding(0,12,0,0) }) }
             }
         }
+        navigateHome = { show("Home") }
         root.addView(scroll, LinearLayout.LayoutParams(-1,0,1f))
         val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("Home" to "⌂ Home", "Assistant" to "✎ Assist", "Knowledge" to "▤ Library", "Settings" to "⚙ Settings").forEach { (tab, label) ->
@@ -367,6 +369,15 @@ class MainActivity : Activity() {
         root.addView(nav); setContentView(root)
         show(if (intent?.action == Intent.ACTION_PROCESS_TEXT || intent?.getStringExtra(EdgeHandleService.EXTRA_QUICK_ACTION) != null) "Assistant" else selectedTab)
     }
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (selectedTab != "Home") {
+            navigateHome?.invoke()
+        } else {
+            super.onBackPressed()
+        }
+    }
+
     private fun knowledgeDisplayName(file: File): String = file.name.removeSuffix(".enc")
 
     /** Extracts from a temporary decrypted cache copy; plaintext is deleted immediately afterward. */
