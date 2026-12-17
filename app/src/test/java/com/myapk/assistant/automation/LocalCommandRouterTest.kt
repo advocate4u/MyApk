@@ -33,13 +33,13 @@ class LocalCommandRouterTest {
         assertEquals(AssistantCommand.OpenPhoneControl("पेयर नया डिवाइस"), LocalCommandRouter.parse("पेयर नया डिवाइस")?.command)
         assertEquals(AssistantCommand.OpenPhoneControl("connect new device"), LocalCommandRouter.parse("connect new device")?.command)
         assertEquals(AssistantCommand.OpenPhoneControl("turn off flashlight"), LocalCommandRouter.parse("turn off flashlight")?.command)
-        assertEquals(AssistantCommand.OpenSecretary, LocalCommandRouter.parse("schedule meeting")?.command)
-        assertEquals(AssistantCommand.OpenSecretary, LocalCommandRouter.parse("मुझे रिमाइंडर सेट करना है")?.command)
+        assertEquals(AssistantCommand.OpenSecretary("schedule meeting"), LocalCommandRouter.parse("schedule meeting")?.command)
+        assertEquals(AssistantCommand.OpenSecretary("मुझे रिमाइंडर सेट करना है"), LocalCommandRouter.parse("मुझे रिमाइंडर सेट करना है")?.command)
     }
 
     @Test fun everyParsedCommandRequiresExplicitReviewByDefault() {
         listOf(
-            "open calendar", "open secretary", "open phone control",
+            "open calendar", "schedule meeting", "open phone control",
             "open wifi settings", "open bluetooth settings", "call +919876543210",
             "send sms to 9876543210", "set alarm at 08:15"
         ).forEach { input ->
