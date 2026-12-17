@@ -5,9 +5,9 @@ import org.junit.Test
 
 class LocalCommandRouterTest {
     @Test fun routesSettingsWithoutClaimingToToggleThem() {
-        assertEquals(AssistantCommand.OpenWifiSettings, LocalCommandRouter.parse("open wifi settings")?.command)
-        assertEquals(AssistantCommand.OpenBluetoothSettings, LocalCommandRouter.parse("Bluetooth settings")?.command)
-        assertEquals(AssistantCommand.OpenInternetSettings, LocalCommandRouter.parse("open mobile data settings")?.command)
+        assertEquals(AssistantCommand.OpenPhoneControl("open wifi settings"), LocalCommandRouter.parse("open wifi settings")?.command)
+        assertEquals(AssistantCommand.OpenPhoneControl("Bluetooth settings"), LocalCommandRouter.parse("Bluetooth settings")?.command)
+        assertEquals(AssistantCommand.OpenPhoneControl("open mobile data settings"), LocalCommandRouter.parse("open mobile data settings")?.command)
     }
 
     @Test fun extractsAlarmAndValidatesTime() {
@@ -28,9 +28,9 @@ class LocalCommandRouterTest {
         assertNull(LocalCommandRouter.parse("   "))
     }
     @Test fun routesPhoneControlsAndSecretaryTasksToTheirDedicatedScreens() {
-        assertEquals(AssistantCommand.OpenPhoneControl, LocalCommandRouter.parse("turn on torch")?.command)
-        assertEquals(AssistantCommand.OpenPhoneControl, LocalCommandRouter.parse("open phone control center")?.command)
-        assertEquals(AssistantCommand.OpenPhoneControl, LocalCommandRouter.parse("पेयर नया डिवाइस")?.command)
+        assertEquals(AssistantCommand.OpenPhoneControl("turn on torch"), LocalCommandRouter.parse("turn on torch")?.command)
+        assertEquals(AssistantCommand.OpenPhoneControl("open phone control center"), LocalCommandRouter.parse("open phone control center")?.command)
+        assertEquals(AssistantCommand.OpenPhoneControl("पेयर नया डिवाइस"), LocalCommandRouter.parse("पेयर नया डिवाइस")?.command)
         assertEquals(AssistantCommand.OpenSecretary, LocalCommandRouter.parse("schedule meeting")?.command)
         assertEquals(AssistantCommand.OpenSecretary, LocalCommandRouter.parse("मुझे रिमाइंडर सेट करना है")?.command)
     }
