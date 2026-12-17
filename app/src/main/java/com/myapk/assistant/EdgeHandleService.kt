@@ -111,8 +111,8 @@ class EdgeHandleService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.END
-            x = settings.floatingPositionX
-            y = settings.floatingPositionY
+            x = settings.floatingPositionX.coerceIn(0, (resources.displayMetrics.widthPixels - size).coerceAtLeast(0))
+            y = settings.floatingPositionY.coerceIn(0, (resources.displayMetrics.heightPixels - size).coerceAtLeast(0))
         }
         view.setOnTouchListener { _, event ->
             when (event.action) {
@@ -218,6 +218,11 @@ class EdgeHandleService : Service() {
             contentDescription = "Close MyAssist quick actions"
             setOnClickListener { removePanel() }
         })
+        card.measure(
+            android.view.View.MeasureSpec.makeMeasureSpec(dp(232), android.view.View.MeasureSpec.AT_MOST),
+            android.view.View.MeasureSpec.makeMeasureSpec(resources.displayMetrics.heightPixels, android.view.View.MeasureSpec.AT_MOST)
+        )
+        val panelHeight = card.measuredHeight
         val params = WindowManager.LayoutParams(
             dp(232), WindowManager.LayoutParams.WRAP_CONTENT,
             if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE,
@@ -226,7 +231,9 @@ class EdgeHandleService : Service() {
         ).apply {
             gravity = Gravity.TOP or Gravity.END
             x = dp(8 + settings.floatingSizeDp)
-            y = handleParams?.y ?: dp(420)
+            y = (handleParams?.y ?: dp(420)).coerceIn(
+                0, (resources.displayMetrics.heightPixels - panelHeight).coerceAtLeast(0)
+            )
         }
         try {
             windowManager?.addView(card, params)
