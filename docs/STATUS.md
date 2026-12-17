@@ -3,7 +3,7 @@
 **Earlier tested baseline:** `a89f2de2ec04de6122e97a943eb75b50c8f41197`  
 **GitHub Actions run:** https://github.com/advocate4u/MyApk/actions/runs/50025108492  
 **CI result:** PASS — merged-manifest network check, unit tests, debug APK build and artifact upload all completed successfully.  
-**Device result:** **Not verified on device** — no physical Samsung Galaxy S21 FE test has been performed. Cursor insertion must be tested with Samsung Keyboard and third-party apps. Recent Knowledge Studio changes (XLSX extraction, legacy-file encryption migration and picker updates) are under CI validation; see the Actions page for current run status.
+**Device result:** **Not verified on device** — no physical Samsung Galaxy S21 FE test has been performed. Cursor insertion must be tested with Samsung Keyboard and third-party apps. Latest tested baseline: CI passed on `dc66c7b`; subsequent offline RTI drafting changes are under CI validation.
 
 ## UI and Knowledge Studio progress
 
@@ -14,7 +14,9 @@
 | Knowledge document picker for PDF, DOCX, XLSX, TXT and images | Implemented | Android Storage Access Framework; multi-select |
 | Copy selected documents into app-private encrypted storage | Implemented in code; CI validation pending | `app/src/main/java/com/myapk/assistant/knowledge/KnowledgeDocumentStore.kt` — `KnowledgeDocumentStore`; streaming AES-GCM with Android Keystore key; 100 MB per-file cap |
 | Knowledge document list and delete | Implemented UI | Shows local files and allows explicit deletion |
-| PDF/image OCR | Implemented in code; CI/device validation pending | Bundled on-device Latin and Devanagari models; scanned PDFs rendered page-by-page locally |\n| Local passage search with page references | Implemented in code; CI validation pending | `app/src/main/java/com/myapk/assistant/knowledge/KnowledgeSearchEngine.kt` — `KnowledgeSearchEngine`; currently lexical retrieval over extracted passages |\n| Embeddings, semantic RAG and AI-generated answers | Missing | No local embedding model or offline LLM is connected |
+| PDF/image OCR | Implemented in code; CI/device validation pending | Bundled on-device Latin and Devanagari models; scanned PDFs rendered page-by-page locally |
+| Local passage search with page references | Implemented in code; CI validation pending | `app/src/main/java/com/myapk/assistant/knowledge/KnowledgeSearchEngine.kt` — `KnowledgeSearchEngine`; currently lexical retrieval over extracted passages |
+| Embeddings, semantic RAG and AI-generated answers | Missing | No local embedding model or offline LLM is connected |
 | Full AI chat and source-grounded drafting | Missing | Requires offline LLM runtime and retrieval pipeline |
 | Full visual design polish, adaptive layouts and accessibility audit | Partial | Basic native views; device QA still required |
 
@@ -24,7 +26,9 @@
 | Offline XLSX text extraction | Implemented in code; CI validation pending | Reads shared/inline strings and cached values from multiple worksheets; bounded ZIP/XML parsing; no formula recalculation |
 | Knowledge preview action | Implemented | Shows extracted text or an honest unsupported-format message |
 | Atomic document import | Implemented | Temporary copy then rename; 100 MB cap |
-| PDF/image OCR | Implemented in code; CI/device validation pending | `app/src/main/java/com/myapk/assistant/knowledge/OfflineDocumentOcr.kt` — `OfflineDocumentOcr`; uses Android `PdfRenderer` and bundled ML Kit Latin+Devanagari model |\n| Local source passage retrieval | Implemented in code; CI validation pending | `app/src/main/java/com/myapk/assistant/knowledge/KnowledgeSearchEngine.kt` — `KnowledgeSearchEngine`; deterministic lexical ranking with page marker retention |\n| Encrypted document import and transient decryption | Implemented in code; CI validation pending | `app/src/main/java/com/myapk/assistant/knowledge/KnowledgeDocumentStore.kt` — `KnowledgeDocumentStore`; plaintext cache is deleted after processing and stale remnants cleaned on next use |
+| PDF/image OCR | Implemented in code; CI/device validation pending | `app/src/main/java/com/myapk/assistant/knowledge/OfflineDocumentOcr.kt` — `OfflineDocumentOcr`; uses Android `PdfRenderer` and bundled ML Kit Latin+Devanagari model |
+| Local source passage retrieval | Implemented in code; CI validation pending | `app/src/main/java/com/myapk/assistant/knowledge/KnowledgeSearchEngine.kt` — `KnowledgeSearchEngine`; deterministic lexical ranking with page marker retention |
+| Encrypted document import and transient decryption | Implemented in code; CI validation pending | `app/src/main/java/com/myapk/assistant/knowledge/KnowledgeDocumentStore.kt` — `KnowledgeDocumentStore`; plaintext cache is deleted after processing and stale remnants cleaned on next use |
 | Automated extractor tests | Added | TXT, DOCX and XLSX fixtures; PDF path is delegated to the on-device OCR processor; CI validation pending |
 | Legacy plaintext document migration | Implemented in code; CI validation pending | `KnowledgeDocumentStore.encryptLegacyCopy()` verifies the encrypted copy by decrypting and comparing SHA-256 before UI offers plaintext deletion after explicit confirmation |
 
@@ -69,7 +73,8 @@
 | Offline LLM runtime and model manager | Missing | No implementation under `app/src/main/java/com/myapk/assistant/core-ai/` |
 | whisper.cpp offline speech recognition | Missing (Phase 2) | No implementation under `app/src/main/java/com/myapk/assistant/core-speech/` |
 | Verified local Hindi/English speech packs | Missing | No local speech model/pack manager under `app/src/main/java/com/myapk/assistant/core-speech/` |
-| Knowledge Studio OCR | Implemented in code; CI/device validation pending | `app/src/main/java/com/myapk/assistant/knowledge/OfflineDocumentOcr.kt` — `OfflineDocumentOcr` |\n| Embeddings, semantic retrieval and offline answer generation | Missing | Current search is lexical and returns source passages only; no model-generated answers |
+| Knowledge Studio OCR | Implemented in code; CI/device validation pending | `app/src/main/java/com/myapk/assistant/knowledge/OfflineDocumentOcr.kt` — `OfflineDocumentOcr` |
+| Embeddings, semantic retrieval and offline answer generation | Missing | Current search is lexical and returns source passages only; no model-generated answers |
 | Custom keyboard / IME insertion | Missing | No `InputMethodService` class or IME service registration in `app/src/main/AndroidManifest.xml` |
 | Accessibility-based cross-app insertion | Missing | No accessibility service class or service registration in `app/src/main/AndroidManifest.xml` |
 | Full automation intent pipeline | Missing | Security policy dispatcher exists at `app/src/main/java/com/myapk/assistant/security/ActionDispatcher.kt`; no natural-language intent planner or app-action adapters are connected yet |
@@ -94,7 +99,8 @@
 
 - The app manifest and merged dependency manifest were checked in CI; the merged manifest contains no `android.permission.INTERNET`.
 - The app blocks Android `SpeechRecognizer` because the system speech provider cannot be assumed offline. Offline `whisper.cpp` is Phase 2 work.
-- Durable assistant settings are AES-GCM encrypted before being written to DataStore. The AES key is Android Keystore-backed.\n- Newly imported Knowledge Studio files are encrypted at rest with streaming AES-256-GCM using a separate Android Keystore key; plaintext is created only in a private temporary cache during local extraction and deleted afterward. Older pre-encryption imports are labeled as legacy plaintext; the user can explicitly request a verified encryption migration, and the original is removed only after successful verification.
+- Durable assistant settings are AES-GCM encrypted before being written to DataStore. The AES key is Android Keystore-backed.
+- Newly imported Knowledge Studio files are encrypted at rest with streaming AES-256-GCM using a separate Android Keystore key; plaintext is created only in a private temporary cache during local extraction and deleted afterward. Older pre-encryption imports are labeled as legacy plaintext; the user can explicitly request a verified encryption migration, and the original is removed only after successful verification.
 - The SQLCipher database key is randomly generated and wrapped by an Android Keystore AES-GCM key.
 - If a Keystore key becomes unavailable, encrypted settings/database key ciphertext is preserved and the app must require explicit recovery/reset. It must not silently replace the key and pretend old data is recoverable.
 - No cloud AI or network speech fallback is implemented.
