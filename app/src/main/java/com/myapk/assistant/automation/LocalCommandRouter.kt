@@ -33,16 +33,16 @@ object LocalCommandRouter {
         if (number != null) return null
         var candidate = raw.trim()
         candidate = candidate.replace(
-            Regex("""(?i)^(please\\s+)?(send\\s+)?(a\\s+)?(text\\s+message|text|sms|message|call|phone|dial)\\s+(to\\s+)?"""),
+            Regex("""(?i)^(please\s+)?(send\s+)?(a\s+)?(text\s+message|text|sms|message|call|phone|dial)\s+(to\s+)?"""),
             ""
         )
-        candidate = candidate.replace(Regex("""(?i)\\s+(saying|message|मैसेज)\\s*[:,-]?.*$"""), "")
-        candidate = candidate.replace(Regex("""^मुझे\\s+"""), "")
+        candidate = candidate.replace(Regex("""(?i)\s+(saying|message|मैसेज)\s*[:,-]?.*$"""), "")
+        candidate = candidate.replace(Regex("""^मुझे\s+"""), "")
         candidate = candidate.replace(
-            Regex("""^(कॉल|फोन|मैसेज|संदेश)\\s*(करो|करना|भेजो)?\\s*(को)?\\s*"""),
+            Regex("""^(कॉल|फोन|मैसेज|संदेश)\s*(करो|करना|भेजो)?\s*(को)?\s*"""),
             ""
         )
-        candidate = candidate.replace(Regex("""\\s+(को\\s*)?(कॉल|फोन|करो|करना|भेजो)$"""), "")
+        candidate = candidate.replace(Regex("""\s+(को\s*)?(कॉल|फोन|करो|करना|भेजो)$"""), "")
         candidate = candidate.trim().trim(',', '.', ' ')
         return candidate.takeIf { it.isNotBlank() && it.length <= 80 && it != raw.trim() }
     }
