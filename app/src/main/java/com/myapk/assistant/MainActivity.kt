@@ -159,12 +159,12 @@ class MainActivity : Activity() {
                 insets
             }
         }
-        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(4, 8, 4, 14) }
+        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(dp(4), dp(5), dp(4), dp(10)) }
         val logo = ImageView(this).apply { setImageResource(R.drawable.myassist_logo); scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = "MyAssist logo" }
-        header.addView(logo, LinearLayout.LayoutParams(46, 46))
+        header.addView(logo, LinearLayout.LayoutParams(dp(42), dp(42)))
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(12, 0, 0, 0) }
-        brand.addView(TextView(this).apply { text = "MyAssist"; textSize = 21f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.rgb(25,45,75)) })
-        brand.addView(TextView(this).apply { text = "YOUR PRIVATE ON-DEVICE ASSISTANT"; textSize = 9f; letterSpacing = 0.08f; setTextColor(Color.rgb(105,119,139)) })
+        brand.addView(TextView(this).apply { text = "MyAssist"; textSize = 22f; typeface = Typeface.create("sans-serif", Typeface.BOLD); setTextColor(MyAssistDesign.INK) })
+        brand.addView(TextView(this).apply { text = "YOUR PRIVATE ON-DEVICE ASSISTANT"; textSize = 9f; letterSpacing = 0.08f; setTextColor(MyAssistDesign.MUTED) })
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(header)
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -183,40 +183,77 @@ class MainActivity : Activity() {
             content.removeAllViews()
             content.addView(TextView(this).apply {
                 text = when (tab) { "Home" -> "Good day"; "Assistant" -> "Assistant"; "Knowledge" -> "Knowledge Studio"; else -> "Settings" }
-                textSize = 25f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.rgb(25,45,75))
-                setPadding(2, 8, 2, 4)
+                textSize = 28f; typeface = Typeface.create("sans-serif", Typeface.BOLD); setTextColor(MyAssistDesign.INK)
+                setPadding(dp(2), dp(10), dp(2), dp(10))
             })
             when (tab) {
                 "Home" -> {
-                    content.addView(sectionLabel(
-                        "YOUR PRIVATE HINDI-ENGLISH ASSISTANT",
-                        "Write, speak, listen and work with your own documents — with local-first processing on this phone."
-                    ))
-                    content.addView(TextView(this).apply {
-                        text = "●  PRIVATE BY DESIGN     •     HINDI + ENGLISH"
-                        textSize = 10f
-                        letterSpacing = 0.04f
+                    val hero = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(20), dp(22), dp(20), dp(22))
+                        background = MyAssistDesign.heroBackground(this@MainActivity)
+                    }
+                    hero.addView(TextView(this).apply {
+                        text = "YOUR PRIVATE ASSISTANT"
+                        textSize = 11f; letterSpacing = 0.1f
                         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                        setTextColor(Color.rgb(39, 112, 91))
-                        setPadding(dp(12), dp(12), dp(12), dp(8))
+                        setTextColor(MyAssistDesign.ACCENT)
                     })
-                    content.addView(sectionLabel("QUICK ACCESS", "Open a workspace or phone tool."))
-                    content.addView(button("✍  Open writing assistant") { show("Assistant") })
-                    content.addView(button("🎙  Start voice dictation") {
+                    hero.addView(TextView(this).apply {
+                        text = "How can I help?"
+                        textSize = 27f; typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                        setTextColor(MyAssistDesign.INK)
+                        setPadding(0, dp(8), 0, dp(4))
+                    })
+                    hero.addView(TextView(this).apply {
+                        text = "Speak naturally in Hindi or English. Call contacts, manage your phone, write and organise your day — privately on this device."
+                        textSize = 14f; setTextColor(MyAssistDesign.MUTED)
+                        setLineSpacing(dp(3).toFloat(), 1f)
+                    })
+                    hero.addView(button("🎙  Talk to MyAssist") {
                         show("Assistant")
-                        editor.post { startDictation() }
+                        editor.post { voiceCommandMode = true; startDictation() }
+                    }.apply {
+                        background = MyAssistDesign.primaryButtonBackground(this@MainActivity)
+                        setTextColor(Color.WHITE)
+                        layoutParams = LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(16) }
                     })
-                    content.addView(button("▤  Open Knowledge Studio") { show("Knowledge") })
-                    content.addView(button("⚙  Phone Control Center") { startActivity(Intent(this@MainActivity, PhoneControlActivity::class.java)) })
-                    content.addView(button("📅  Personal secretary") { startActivity(Intent(this@MainActivity, SecretaryActivity::class.java)) })
-                    content.addView(button("◉  Enable floating assistant") { enableEdgeHandle() })
+                    content.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8); bottomMargin = dp(12) })
+
                     content.addView(TextView(this).apply {
-                        text = "PRIVATE BY DESIGN  •  OFFLINE PROCESSING  •  HINDI + ENGLISH"
-                        textSize = 11f
-                        setTextColor(Color.rgb(90, 105, 125))
-                        setPadding(0, 22, 0, 8)
+                        text = "QUICK ACTIONS"
+                        textSize = 12f; letterSpacing = 0.08f
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        setTextColor(MyAssistDesign.MUTED)
+                        setPadding(dp(4), dp(8), dp(4), dp(8))
                     })
-                    content.addView(button("Keyboard detection setup") { startActivity(Intent(this@MainActivity, KeyboardSetupActivity::class.java)) })
+                    val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                    row1.addView(quickTile("✍", "Write", "Draft, edit and listen") { show("Assistant") }, LinearLayout.LayoutParams(0, dp(112), 1f).apply { rightMargin = dp(6) })
+                    row1.addView(quickTile("⌕", "Phone controls", "Wi-Fi, Bluetooth, torch") {
+                        startActivity(Intent(this@MainActivity, PhoneControlActivity::class.java))
+                    }, LinearLayout.LayoutParams(0, dp(112), 1f).apply { leftMargin = dp(6) })
+                    content.addView(row1)
+                    val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                    row2.addView(quickTile("▤", "Knowledge", "Your private library") { show("Knowledge") }, LinearLayout.LayoutParams(0, dp(112), 1f).apply { rightMargin = dp(6) })
+                    row2.addView(quickTile("▦", "Secretary", "Meetings and reminders") {
+                        startActivity(Intent(this@MainActivity, SecretaryActivity::class.java))
+                    }, LinearLayout.LayoutParams(0, dp(112), 1f).apply { leftMargin = dp(6) })
+                    content.addView(row2)
+
+                    content.addView(sectionLabel("FLOATING ASSISTANT", "A movable shortcut that can appear alongside your keyboard."))
+                    content.addView(button("Enable floating assistant") { enableEdgeHandle() })
+                    content.addView(sectionLabel("KEYBOARD INTEGRATION", "Connect keyboard detection so the assistant can appear when you type."))
+                    content.addView(button("Keyboard detection setup  →") {
+                        startActivity(Intent(this@MainActivity, KeyboardSetupActivity::class.java))
+                    })
+                    content.addView(TextView(this).apply {
+                        text = "●  PRIVATE BY DESIGN     •     HINDI + ENGLISH     •     ON-DEVICE PROCESSING"
+                        textSize = 10f; letterSpacing = 0.02f
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        setTextColor(MyAssistDesign.SUCCESS)
+                        gravity = Gravity.CENTER
+                        setPadding(dp(8), dp(18), dp(8), dp(10))
+                    })
                 }
                 "Assistant" -> {
                     content.addView(sectionLabel("COMPOSE", "Type a draft or dictate in Hindi and English. Your text stays on this device."))
@@ -527,14 +564,38 @@ class MainActivity : Activity() {
         }
         backToHome = { show("Home") }
         root.addView(scroll, LinearLayout.LayoutParams(-1,0,1f))
-        val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(4, 6, 4, 4); background = MyAssistDesign.navBackground(this@MainActivity) }
-        listOf("Home" to "⌂\nHome", "Assistant" to "✎\nAssist", "Knowledge" to "▤\nLibrary", "Settings" to "⚙\nSettings").forEach { (tab, label) ->
-            val item = button(label) { show(tab) }.apply {
-                tag = tab; textSize = 10f; minHeight = 52; maxLines = 2; gravity = Gravity.CENTER
-                backgroundTintList = android.content.res.ColorStateList.valueOf(if (selectedTab == tab) Color.rgb(224,235,250) else Color.TRANSPARENT)
-                setTextColor(if (selectedTab == tab) Color.rgb(25,76,135) else Color.rgb(104,116,134))
+        val nav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+            background = MyAssistDesign.navBackground(this@MainActivity)
+            elevation = dp(5).toFloat()
+        }
+        listOf("Home" to "⌂", "Assistant" to "✎", "Knowledge" to "▤", "Settings" to "⚙").forEach { (tab, glyph) ->
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
+                tag = tab
+                setPadding(dp(4), dp(7), dp(4), dp(7))
+                background = if (selectedTab == tab) MyAssistDesign.selectedNavBackground(this@MainActivity) else null
+                setOnClickListener { show(tab) }
             }
-            nav.addView(item, LinearLayout.LayoutParams(0, 56, 1f))
+            item.addView(TextView(this).apply {
+                text = glyph
+                textSize = 21f
+                gravity = Gravity.CENTER
+                setTextColor(if (selectedTab == tab) MyAssistDesign.ACCENT else MyAssistDesign.MUTED)
+            })
+            item.addView(TextView(this).apply {
+                text = when (tab) { "Assistant" -> "Assist"; "Knowledge" -> "Library"; else -> tab }
+                textSize = 10f
+                typeface = if (selectedTab == tab) Typeface.create("sans-serif-medium", Typeface.BOLD) else Typeface.DEFAULT
+                gravity = Gravity.CENTER
+                setTextColor(if (selectedTab == tab) MyAssistDesign.ACCENT else MyAssistDesign.MUTED)
+            })
+            nav.addView(item, LinearLayout.LayoutParams(0, dp(58), 1f))
         }
         navView = nav
         root.addView(nav)
@@ -883,6 +944,37 @@ class MainActivity : Activity() {
             val serviceIntent = Intent(this, EdgeHandleService::class.java)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent) else startService(serviceIntent)
         }
+    }
+
+    private fun quickTile(
+        glyph: String,
+        title: String,
+        subtitle: String,
+        action: () -> Unit
+    ): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER_VERTICAL
+        isClickable = true
+        isFocusable = true
+        setPadding(dp(15), dp(12), dp(12), dp(12))
+        background = MyAssistDesign.ripple(this@MainActivity, MyAssistDesign.cardBackground(this@MainActivity))
+        elevation = dp(1).toFloat()
+        setOnClickListener { action() }
+        addView(TextView(this@MainActivity).apply {
+            text = glyph; textSize = 21f
+            setTextColor(MyAssistDesign.ACCENT)
+        })
+        addView(TextView(this@MainActivity).apply {
+            text = title; textSize = 15f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(MyAssistDesign.INK)
+            setPadding(0, dp(4), 0, 0)
+        })
+        addView(TextView(this@MainActivity).apply {
+            text = subtitle; textSize = 11f
+            setTextColor(MyAssistDesign.MUTED)
+            setPadding(0, dp(2), 0, 0)
+        })
     }
 
     private fun weight() = LinearLayout.LayoutParams(0, 52, 1f).apply { setMargins(3, 5, 3, 5) }
