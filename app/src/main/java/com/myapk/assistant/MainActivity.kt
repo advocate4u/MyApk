@@ -35,7 +35,10 @@ class MainActivity : Activity() {
     private lateinit var editor: EditText
     private lateinit var language: Spinner
     private var recognizer: SpeechRecognizer? = null
-    private var listening = false
+    @Volatile private var listening = false
+    @Volatile private var pendingDictationStart = false
+    private var micButton: Button? = null
+    private var micStatusView: TextView? = null
     private var offlineRecorder: OfflineAudioRecorder? = null
     private val speechExecutor = Executors.newSingleThreadExecutor()
     // Document OCR/import work must not queue behind time-sensitive microphone recording.
@@ -115,10 +118,32 @@ class MainActivity : Activity() {
                     content.addView(language)
                     editor = EditText(this).apply { hint = "Speak or type here…"; gravity = Gravity.TOP or Gravity.START; minLines = 8; textSize = 17f; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE; setPadding(14,14,14,14); setBackgroundColor(Color.WHITE) }
                     content.addView(editor, LinearLayout.LayoutParams(-1,0,1f))
+                    val voiceActions = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(0, 10, 0, 4)
+                    }
+                    micButton = Button(this).apply {
+                        text = "🎙  Start dictation"
+                        isAllCaps = false
+                        textSize = 15f
+                        contentDescription = "Start offline voice dictation"
+                        setOnClickListener { if (listening) stopDictation() else startDictation() }
+                    }
+                    voiceActions.addView(micButton, LinearLayout.LayoutParams(0, -2, 1f))
+                    voiceActions.addView(button("Import model") { chooseSpeechModel() })
+                    content.addView(voiceActions)
+                    micStatusView = TextView(this).apply {
+                        textSize = 12f
+                        setTextColor(Color.rgb(75, 85, 100))
+                        setPadding(4, 2, 4, 8)
+                        text = speechStatusMessage()
+                    }
+                    content.addView(micStatusView)
                     ttsStatusView = TextView(this).apply { textSize = 12f; setTextColor(Color.DKGRAY); setPadding(0,8,0,4) }
                     content.addView(ttsStatusView)
                     content.addView(button("Phone text-to-speech settings") { openTtsSettings() })
-                    content.addView(button("Dictate offline") { startDictation() }); content.addView(button("Stop") { stopDictation() }); content.addView(button("Clean text") { cleanText() }); content.addView(button("Roman Hindi to हिन्दी") { transliterate() }); content.addView(button("Read aloud") { speakText() }); content.addView(button("Stop reading") { tts?.stop() }); content.addView(button("Copy") { copyText() }); content.addView(button(if (intent?.action == Intent.ACTION_PROCESS_TEXT) "Apply to field" else "Share") { if (intent?.action == Intent.ACTION_PROCESS_TEXT) applyToField() else shareText() }); if (intent?.action != Intent.ACTION_PROCESS_TEXT) content.addView(button("Preview & insert at cursor") { previewAndInsertAtCursor() }); content.addView(button("Create RTI draft from local library") { showRtiDraftDialog() }); content.addView(button("Import offline speech model") { chooseSpeechModel() })
+                    content.addView(button("Clean text") { cleanText() }); content.addView(button("Roman Hindi to हिन्दी") { transliterate() }); content.addView(button("Read aloud") { speakText() }); content.addView(button("Stop reading") { tts?.stop() }); content.addView(button("Copy") { copyText() }); content.addView(button(if (intent?.action == Intent.ACTION_PROCESS_TEXT) "Apply to field" else "Share") { if (intent?.action == Intent.ACTION_PROCESS_TEXT) applyToField() else shareText() }); if (intent?.action != Intent.ACTION_PROCESS_TEXT) content.addView(button("Preview & insert at cursor") { previewAndInsertAtCursor() }); content.addView(button("Create RTI draft from local library") { showRtiDraftDialog() }); content.addView(button("Import offline speech model") { chooseSpeechModel() })
                     updateTtsStatus()
                 }
                 "Knowledge" -> {
@@ -489,6 +514,8 @@ class MainActivity : Activity() {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 editor.post { startDictation() }
             } else {
+                pendingDictationStart = false
+                updateMicUi("Microphone permission denied. Tap the microphone and allow access to dictate.")
                 toast("Microphone permission is needed for dictation. You can still type and use the other tools.")
             }
         }
@@ -499,7 +526,10 @@ class MainActivity : Activity() {
         android.app.AlertDialog.Builder(this)
             .setTitle("Import an offline speech model")
             .setMessage("Choose a multilingual whisper.cpp GGML model already stored on your phone. For S21 FE, begin with ggml-tiny.bin; ggml-base.bin may be more accurate but uses more memory. MyAssist does not download models or use the internet.")
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton("Not now") { _, _ ->
+                pendingDictationStart = false
+                updateMicUi("Offline speech model not imported. You can still type.")
+            }
             .setPositiveButton("Choose file") { _, _ ->
                 startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                     type = "application/octet-stream"
@@ -545,7 +575,11 @@ class MainActivity : Activity() {
             speechExecutor.execute {
                 try {
                     val model = speechModels.import(this, uri)
-                    runOnUiThread { toast("Offline model imported: ${model.bytes / (1024 * 1024)} MB. Dictation is ready.") }
+                    runOnUiThread {
+                        toast("Offline model imported: ${model.bytes / (1024 * 1024)} MB.")
+                        updateMicUi("Offline model ready. Microphone is available when you tap Dictate.")
+                        if (pendingDictationStart && !isFinishing && !isDestroyed) startDictation()
+                    }
                 } catch (error: Exception) {
                     runOnUiThread { toast("Model import failed: ${error.message ?: "invalid model"}") }
                 }
@@ -554,22 +588,35 @@ class MainActivity : Activity() {
     }
 
     private fun startDictation() {
+        if (listening) return
+        pendingDictationStart = true
+
+        // Request permission before checking model state so the microphone action always
+        // leads the user through the complete setup path.
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            updateMicUi("Allow microphone access to start private, on-device dictation.")
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 41)
+            return
+        }
+
         val model = try { speechModels.current() } catch (_: Exception) { null }
         if (model == null) {
+            updateMicUi("Import a multilingual offline speech model to enable dictation.")
             android.app.AlertDialog.Builder(this)
-                .setTitle("Offline speech model required")
-                .setMessage("Import a valid multilingual whisper.cpp GGML model first. MyAssist will not fall back to Android SpeechRecognizer or any online service.")
-                .setNegativeButton("Cancel", null)
+                .setTitle("Set up offline dictation")
+                .setMessage("Choose a multilingual whisper.cpp GGML model already stored on your phone. MyAssist records only after you tap the microphone and keeps recognition on this device. It will not use Android's online speech service.")
+                .setNegativeButton("Not now") { _, _ ->
+                    pendingDictationStart = false
+                    updateMicUi("Offline speech model required. Typing remains available.")
+                }
                 .setPositiveButton("Import model") { _, _ -> chooseSpeechModel() }
                 .show()
             return
         }
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 41)
-            return
-        }
-        if (listening) return
+
+        pendingDictationStart = false
         listening = true
+        updateMicUi("Listening… Tap Stop when you finish. Maximum 30 seconds.")
         val recorder = OfflineAudioRecorder(this)
         offlineRecorder = recorder
         toast("Listening offline… Speak clearly. Maximum 30 seconds.")
@@ -577,31 +624,75 @@ class MainActivity : Activity() {
             try {
                 val pcm = recorder.record()
                 if (pcm.isEmpty()) throw IllegalStateException("No audio captured.")
-                runOnUiThread { toast("Transcribing on this phone…") }
+                runOnUiThread {
+                    updateMicUi("Transcribing locally…")
+                    toast("Transcribing on this phone…")
+                }
                 val lang = if (language.selectedItemPosition == 1) "hi" else "en"
                 val result = WhisperNative.nativeTranscribe(model.file.absolutePath, pcm, lang)
                 runOnUiThread {
                     if (result.startsWith("ERROR:")) {
+                        updateMicUi("Transcription failed. Check the model and available memory.")
                         toast("Offline transcription failed. Check the model file and available memory.")
                     } else if (result.isBlank()) {
+                        updateMicUi("No speech detected. Tap the microphone to try again.")
                         toast("No speech detected. Please try again.")
                     } else {
                         val old = editor.text.toString()
                         editor.setText(if (old.isBlank()) result.trim() else old.trimEnd() + " " + result.trim())
                         editor.setSelection(editor.text.length)
+                        updateMicUi("Transcription added to your draft.")
                         toast("Offline transcription complete.")
                     }
                 }
             } catch (error: Exception) {
-                runOnUiThread { toast("Offline dictation: ${error.message ?: "unable to record"}") }
+                runOnUiThread {
+                    if (listening) {
+                        updateMicUi("Dictation stopped or unavailable. Tap the microphone to retry.")
+                        toast("Offline dictation: ${error.message ?: "unable to record"}")
+                    }
+                }
             } finally {
                 listening = false
                 offlineRecorder = null
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        micButton?.text = "🎙  Start dictation"
+                        micButton?.contentDescription = "Start offline voice dictation"
+                        if (micStatusView?.text?.startsWith("Listening") == true ||
+                            micStatusView?.text?.startsWith("Transcribing") == true) {
+                            updateMicUi("Ready for offline dictation. Tap the microphone to speak.")
+                        }
+                    }
+                }
             }
         }
     }
 
-    private fun stopDictation() { offlineRecorder?.stop(); recognizer?.stopListening(); listening = false }
+    private fun stopDictation() {
+        offlineRecorder?.stop()
+        recognizer?.stopListening()
+        listening = false
+        micButton?.text = "🎙  Start dictation"
+        micButton?.contentDescription = "Start offline voice dictation"
+        updateMicUi("Stopping microphone…")
+    }
+
+    private fun speechStatusMessage(): String {
+        val hasPermission = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        val modelReady = runCatching { speechModels.current() != null }.getOrDefault(false)
+        return when {
+            !hasPermission -> "Microphone permission needed • tap the microphone to enable"
+            !modelReady -> "Offline model not installed • tap Dictate and import a model"
+            else -> "Offline dictation ready • Hindi / English • tap the microphone to speak"
+        }
+    }
+
+    private fun updateMicUi(message: String) {
+        micStatusView?.text = message
+        micButton?.text = if (listening) "■  Stop dictation" else "🎙  Start dictation"
+        micButton?.contentDescription = if (listening) "Stop offline voice dictation" else "Start offline voice dictation"
+    }
 
     // Read aloud only through an already-installed, non-network voice from the system-selected engine.
     private fun selectedTtsLocale(): Locale =
@@ -816,6 +907,7 @@ class MainActivity : Activity() {
     }
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
     override fun onDestroy() {
+        pendingDictationStart = false
         offlineRecorder?.stop()
         speechExecutor.shutdownNow()
         knowledgeExecutor.shutdownNow()
