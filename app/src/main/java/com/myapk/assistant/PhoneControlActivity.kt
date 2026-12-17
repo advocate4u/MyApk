@@ -173,6 +173,8 @@ class PhoneControlActivity : Activity() {
         footer.addView(actionButton("← Back to MyAssist") { finish() })
         root.addView(footer)
         setContentView(root)
+        root.requestApplyInsets()
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     }
 
     private fun section(parent: LinearLayout, title: String) {
