@@ -2,6 +2,9 @@ package com.myapk.assistant
 
 import android.Manifest
 import android.app.Activity
+import android.net.Uri
+import android.provider.Settings
+import android.os.Build
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -63,6 +66,8 @@ class MainActivity : Activity() {
         language = Spinner(this)
         language.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, languages.map { it.first })
         root.addView(language)
+        root.addView(button("Enable Edge handle") { enableEdgeHandle() })
+        root.addView(TextView(this).apply { text = "Keep My Assistant one tap away over other apps. Android will show an ongoing notification while enabled."; textSize = 12f; setTextColor(Color.DKGRAY) })
         editor = EditText(this).apply {
             hint = "Speak or type here…"
             gravity = Gravity.TOP or Gravity.START
@@ -93,6 +98,31 @@ class MainActivity : Activity() {
         }, weight())
         root.addView(row3)
         setContentView(root)
+    }
+
+
+    private fun enableEdgeHandle() {
+        if (!Settings.canDrawOverlays(this)) {
+            val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
+            getSharedPreferences("assistant", MODE_PRIVATE).edit().putBoolean("pending_enable", true).apply()
+            startActivity(intent)
+            toast("Allow display over other apps, then return here.")
+            return
+        }
+        getSharedPreferences("assistant", MODE_PRIVATE).edit().putBoolean("edge_enabled", true).apply()
+        val serviceIntent = Intent(this, EdgeHandleService::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent) else startService(serviceIntent)
+        toast("Edge handle enabled")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val prefs = getSharedPreferences("assistant", MODE_PRIVATE)
+        if (prefs.getBoolean("pending_enable", false) && Settings.canDrawOverlays(this)) {
+            prefs.edit().putBoolean("pending_enable", false).putBoolean("edge_enabled", true).apply()
+            val serviceIntent = Intent(this, EdgeHandleService::class.java)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent) else startService(serviceIntent)
+        }
     }
 
     private fun weight() = LinearLayout.LayoutParams(0, 52, 1f).apply { setMargins(3, 5, 3, 5) }
