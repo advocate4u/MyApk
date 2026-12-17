@@ -9,6 +9,8 @@ import android.content.IntentFilter
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.widget.Toast
+import android.os.Handler
+import android.os.Looper
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.core.content.ContextCompat
 import android.view.accessibility.AccessibilityEvent
@@ -31,7 +33,7 @@ class KeyboardVisibilityService : AccessibilityService() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action != ACTION_INSERT_TEXT) return
             val text = intent.getStringExtra(EXTRA_INSERT_TEXT).orEmpty()
-            insertTextAtFocusedField(text)
+            Handler(Looper.getMainLooper()).postDelayed({ insertTextAtFocusedField(text) }, INSERT_RETURN_DELAY_MS)
         }
     }
 
@@ -128,5 +130,6 @@ class KeyboardVisibilityService : AccessibilityService() {
         const val ACTION_INSERT_TEXT = "com.myapk.assistant.INSERT_TEXT_AT_CURSOR"
         const val EXTRA_INSERT_TEXT = "com.myapk.assistant.EXTRA_INSERT_TEXT"
         private const val MAX_INSERT_CHARS = 50_000
+        private const val INSERT_RETURN_DELAY_MS = 800L
     }
 }
