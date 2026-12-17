@@ -178,7 +178,7 @@ class MainActivity : Activity() {
                     if (docs.isEmpty()) content.addView(TextView(this).apply { text = "No documents yet. Add an Act, rule, judgment, RTI reference or personal document."; textSize = 13f; setPadding(0,8,0,8) })
                     docs.forEach { file ->
                         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-                        val details = TextView(this).apply { text = knowledgeDisplayName(file) + "\\n" + String.format(Locale.ROOT, "%.1f MB", file.length() / 1048576.0) + if (file.name.endsWith(".enc")) " • encrypted" else " • legacy plaintext"; textSize = 13f; setPadding(4,10,4,10) }
+                        val details = TextView(this).apply { text = knowledgeDisplayName(file) + "\n" + String.format(Locale.ROOT, "%.1f MB", file.length() / 1048576.0) + if (file.name.endsWith(".enc")) " • encrypted" else " • legacy plaintext"; textSize = 13f; setPadding(4,10,4,10) }
                         row.addView(details, LinearLayout.LayoutParams(0,-2,1f))
                         row.addView(button("Preview / OCR") {
                             toast("Processing locally on this phone…")
@@ -190,7 +190,7 @@ class MainActivity : Activity() {
                                         val text = extracted.getOrThrow()
                                         android.app.AlertDialog.Builder(this@MainActivity)
                                             .setTitle("Local extraction • " + file.name)
-                                            .setMessage(if (text.isBlank()) "No readable text found." else text.take(20_000) + if (text.length > 20_000) "\\n\\n[Preview shortened. Use local search to retrieve relevant passages.]" else "")
+                                            .setMessage(if (text.isBlank()) "No readable text found." else text.take(20_000) + if (text.length > 20_000) "\n\n[Preview shortened. Use local search to retrieve relevant passages.]" else "")
                                             .setPositiveButton("Close", null).show()
                                     } else {
                                         android.app.AlertDialog.Builder(this@MainActivity)
@@ -201,10 +201,37 @@ class MainActivity : Activity() {
                                 }
                             }
                         })
+                        if (!file.name.endsWith(".enc")) {
+                            row.addView(button("Encrypt") {
+                                android.app.AlertDialog.Builder(this@MainActivity)
+                                    .setTitle("Encrypt this legacy document?")
+                                    .setMessage("MyAssist will create and verify an encrypted copy using Android Keystore, then delete the plaintext original only if verification succeeds. Keep the app open until migration finishes.")
+                                    .setNegativeButton("Cancel", null)
+                                    .setPositiveButton("Encrypt & replace") { _, _ ->
+                                        toast("Encrypting and verifying locally…")
+                                        speechExecutor.execute {
+                                            val encrypted = File(knowledgeDir, file.name + ".enc")
+                                            val result = runCatching {
+                                                com.myapk.assistant.knowledge.KnowledgeDocumentStore(this@MainActivity)
+                                                    .encryptLegacyCopy(file, encrypted)
+                                            }
+                                            val deleted = if (result.isSuccess) file.delete() else false
+                                            runOnUiThread {
+                                                if (isFinishing || isDestroyed) return@runOnUiThread
+                                                when {
+                                                    result.isFailure -> toast(result.exceptionOrNull()?.message ?: "Encryption failed; original preserved.")
+                                                    deleted -> { toast("Document encrypted and verified."); buildUi() }
+                                                    else -> toast("Encrypted copy verified, but plaintext original could not be deleted. Both copies were kept.")
+                                                }
+                                            }
+                                        }
+                                    }.show()
+                            })
+                        }
                         row.addView(button("Delete") { android.app.AlertDialog.Builder(this@MainActivity).setTitle("Delete local document?").setMessage(file.name).setNegativeButton("Cancel",null).setPositiveButton("Delete") { _, _ -> if (file.delete()) { toast("Document deleted from this device."); buildUi() } else toast("Could not delete document.") }.show() })
                         content.addView(row)
                     }
-                    content.addView(TextView(this).apply { text = "Next integration: local text extraction, OCR, searchable libraries and page-cited answers. File selection and private local storage are implemented; document understanding is not active yet."; textSize = 12f; setTextColor(Color.DKGRAY); setPadding(0,14,0,8) })
+                    content.addView(TextView(this).apply { text = "Search returns locally extracted source passages with page references. It does not generate legal advice; verify the original document before relying on it."; textSize = 12f; setTextColor(Color.DKGRAY); setPadding(0,14,0,8) })
                 }
                 else -> { content.addView(button("Floating assistant & performance settings") { showAssistantSettings() }); content.addView(button("Enable floating A button") { enableEdgeHandle() }); content.addView(button("Keyboard detection settings") { openKeyboardDetectionSettings() }); content.addView(button("Disable floating A button") { disableEdgeHandle() }); content.addView(button("Import offline speech model") { chooseSpeechModel() }); content.addView(TextView(this).apply { text = "Local-first privacy. Microphone and overlay permissions are requested only when needed."; setPadding(0,12,0,0) }) }
             }
