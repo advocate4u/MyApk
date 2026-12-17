@@ -39,12 +39,16 @@ class SecretaryActivity : Activity() {
         window.navigationBarColor = MyAssistDesign.PAGE
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(16, 12, 16, 10); setBackgroundColor(MyAssistDesign.PAGE) }
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(20, 20, 20, 18) }
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(2, 10, 2, 16) }
         val scroll = ScrollView(this).apply { addView(content) }
-        content.addView(TextView(this).apply { text = "Personal secretary"; textSize = 25f; setTextColor(ink); setTypeface(null, android.graphics.Typeface.BOLD) })
+        content.addView(TextView(this).apply {
+            text = "Personal secretary"; textSize = 25f; setTextColor(ink)
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(2, dp(8), 2, dp(4))
+        })
         content.addView(TextView(this).apply {
             text = "Create reminders and meetings, set alarms, or open your phone's communication apps. Android keeps the final action under your control."
-            textSize = 14f; setTextColor(muted); setPadding(0, 8, 0, 16)
+            textSize = 14f; setTextColor(muted); setPadding(dp(2), dp(8), dp(2), dp(16))
         })
 
         section(content, "Calls & messages")
@@ -85,11 +89,23 @@ class SecretaryActivity : Activity() {
     }
 
     private fun section(parent: LinearLayout, title: String) {
-        parent.addView(TextView(this).apply {
-            text = title; textSize = 18f; setTextColor(ink); setTypeface(null, android.graphics.Typeface.BOLD)
-            setPadding(0, 18, 0, 8)
+        val header = TextView(this).apply {
+            text = title.uppercase()
+            textSize = 12f
+            letterSpacing = 0.06f
+            setTextColor(0xff315b89.toInt())
+            setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL))
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = MyAssistDesign.cardBackground(this@SecretaryActivity)
+        }
+        parent.addView(header, LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(14)
+            bottomMargin = dp(8)
         })
     }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density + 0.5f).toInt()
 
     private fun field(parent: LinearLayout, hintText: String, lines: Int = 1): EditText {
         val edit = EditText(this).apply {
