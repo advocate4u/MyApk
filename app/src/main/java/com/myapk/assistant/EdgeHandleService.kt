@@ -12,6 +12,8 @@ import android.view.WindowManager
 import android.widget.TextView
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import com.myapk.assistant.core.config.AssistantSettings
 
 class EdgeHandleService : Service() {
     private var windowManager: WindowManager? = null
@@ -61,19 +63,25 @@ class EdgeHandleService : Service() {
     private fun showHandle() {
         if (handle != null || !android.provider.Settings.canDrawOverlays(this)) return
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        val settings = AssistantSettings.load(this)
+        val size = (settings.floatingSizeDp * resources.displayMetrics.density).toInt()
         val view = TextView(this).apply {
             text = "A"
             textSize = 18f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
-            setBackgroundColor(Color.rgb(28, 65, 110))
-            elevation = 12f
-            setPadding(18, 14, 18, 14)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.rgb(28, 65, 110))
+            }
+            alpha = settings.floatingOpacity / 100f
+            elevation = 8f
+            setPadding(0, 0, 0, 0)
         }
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            size,
+            size,
             if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
