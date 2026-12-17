@@ -47,14 +47,16 @@ class EdgeHandleService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
-            getSharedPreferences("assistant", MODE_PRIVATE).edit().putBoolean("edge_enabled", false).apply()
+            val settings = AssistantSettings.load(this)
+            AssistantSettings.save(this, settings.copy(edgeEnabled = false, floatingEnabled = false))
             removePanel()
             removeHandle()
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return START_NOT_STICKY
         }
-        getSharedPreferences("assistant", MODE_PRIVATE).edit().putBoolean("edge_enabled", true).apply()
+        val settings = AssistantSettings.load(this)
+        if (!settings.edgeEnabled) AssistantSettings.save(this, settings.copy(edgeEnabled = true))
         showHandle()
         return START_STICKY
     }

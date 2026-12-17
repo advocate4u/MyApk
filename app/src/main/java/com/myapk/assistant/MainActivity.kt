@@ -216,13 +216,13 @@ class MainActivity : Activity() {
     private fun enableEdgeHandle() {
         if (!Settings.canDrawOverlays(this)) {
             val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
-            getSharedPreferences("assistant", MODE_PRIVATE).edit().putBoolean("pending_enable", true).apply()
+            val settings = AssistantSettings.load(this)
+            AssistantSettings.save(this, settings.copy(pendingEnable = true))
             startActivity(intent)
             toast("Allow display over other apps, then return here.")
             return
         }
         AssistantSettings.save(this, AssistantSettings.load(this).copy(floatingEnabled = true))
-        getSharedPreferences("assistant", MODE_PRIVATE).edit().putBoolean("edge_enabled", true).apply()
         val serviceIntent = Intent(this, EdgeHandleService::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent) else startService(serviceIntent)
         toast("Edge handle enabled")
@@ -230,17 +230,15 @@ class MainActivity : Activity() {
 
     private fun disableEdgeHandle() {
         AssistantSettings.save(this, AssistantSettings.load(this).copy(floatingEnabled = false))
-        getSharedPreferences("assistant", MODE_PRIVATE).edit().putBoolean("edge_enabled", false).putBoolean("pending_enable", false).apply()
         stopService(Intent(this, EdgeHandleService::class.java))
         toast("Edge handle disabled")
     }
 
     override fun onResume() {
         super.onResume()
-        val prefs = getSharedPreferences("assistant", MODE_PRIVATE)
-        if (prefs.getBoolean("pending_enable", false) && Settings.canDrawOverlays(this)) {
-            AssistantSettings.save(this, AssistantSettings.load(this).copy(floatingEnabled = true))
-            prefs.edit().putBoolean("pending_enable", false).putBoolean("edge_enabled", true).apply()
+        val current = AssistantSettings.load(this)
+        if (current.pendingEnable && Settings.canDrawOverlays(this)) {
+            AssistantSettings.save(this, current.copy(floatingEnabled = true, pendingEnable = false, edgeEnabled = true))
             val serviceIntent = Intent(this, EdgeHandleService::class.java)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent) else startService(serviceIntent)
         }

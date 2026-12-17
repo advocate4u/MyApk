@@ -1,10 +1,15 @@
 package com.myapk.assistant.core.config
 
 import android.content.Context
+import com.myapk.assistant.data.SecurePreferencesStore
+import com.myapk.assistant.security.KeystoreAesGcm
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 
 /**
- * User-controlled, device-local preferences. Defaults favor low background work
- * and avoid keeping microphones, models, or animations active while idle.
+ * All durable assistant preferences are serialized, AES-GCM encrypted, and stored in DataStore.
+ * The synchronous facade is retained for the existing Service/Receiver APIs; disk work executes
+ * on Dispatchers.IO. Callers should avoid invoking this repeatedly in tight UI loops.
  */
 data class AssistantSettings(
     val floatingEnabled: Boolean = false,
@@ -15,7 +20,9 @@ data class AssistantSettings(
     val wakePhraseEnabled: Boolean = false,
     val autoStartAfterReboot: Boolean = false,
     val performanceMode: PerformanceMode = PerformanceMode.BALANCED,
-    val keepScreenAwakeDuringTasks: Boolean = false
+    val keepScreenAwakeDuringTasks: Boolean = false,
+    val pendingEnable: Boolean = false,
+    val edgeEnabled: Boolean = false
 ) {
     init {
         require(floatingOpacity in 10..100)
@@ -25,37 +32,78 @@ data class AssistantSettings(
     enum class PerformanceMode { POWER_SAVER, BALANCED, RESPONSIVE }
 
     companion object {
-        private const val PREFS = "myassist_settings_v1"
+        private const val LEGACY_PREFS = "myassist_settings_v1"
+        private const val LEGACY_RUNTIME_PREFS = "assistant"
 
-        fun load(context: Context): AssistantSettings {
-            val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            return AssistantSettings(
-                floatingEnabled = p.getBoolean("floating_enabled", false),
-                floatingOpacity = p.getInt("floating_opacity", 88).coerceIn(10, 100),
-                floatingSizeDp = p.getInt("floating_size_dp", 48).coerceIn(40, 80),
-                floatingPanelEnabled = p.getBoolean("floating_panel_enabled", true),
-                animationsEnabled = p.getBoolean("animations_enabled", false),
-                wakePhraseEnabled = p.getBoolean("wake_phrase_enabled", false),
-                autoStartAfterReboot = p.getBoolean("auto_start_after_reboot", false),
+        private fun store(context: Context) = SecurePreferencesStore(
+            context.applicationContext,
+            KeystoreAesGcm("myassist_settings_aes_gcm_v1")
+        )
+
+        fun load(context: Context): AssistantSettings = runBlocking(Dispatchers.IO) {
+            val secureStore = store(context)
+            val encrypted = secureStore.readOrNull()
+            if (encrypted != null) return@runBlocking decode(encrypted)
+
+            // One-time migration: persist the legacy values encrypted before clearing plaintext stores.
+            val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE)
+            val runtime = context.getSharedPreferences(LEGACY_RUNTIME_PREFS, Context.MODE_PRIVATE)
+            val migrated = AssistantSettings(
+                floatingEnabled = legacy.getBoolean("floating_enabled", false),
+                floatingOpacity = legacy.getInt("floating_opacity", 88).coerceIn(10, 100),
+                floatingSizeDp = legacy.getInt("floating_size_dp", 48).coerceIn(40, 80),
+                floatingPanelEnabled = legacy.getBoolean("floating_panel_enabled", true),
+                animationsEnabled = legacy.getBoolean("animations_enabled", false),
+                wakePhraseEnabled = legacy.getBoolean("wake_phrase_enabled", false),
+                autoStartAfterReboot = legacy.getBoolean("auto_start_after_reboot", false),
                 performanceMode = runCatching {
-                    PerformanceMode.valueOf(p.getString("performance_mode", "BALANCED") ?: "BALANCED")
+                    PerformanceMode.valueOf(legacy.getString("performance_mode", "BALANCED") ?: "BALANCED")
                 }.getOrDefault(PerformanceMode.BALANCED),
-                keepScreenAwakeDuringTasks = p.getBoolean("keep_screen_awake", false)
+                keepScreenAwakeDuringTasks = legacy.getBoolean("keep_screen_awake", false),
+                pendingEnable = runtime.getBoolean("pending_enable", false),
+                edgeEnabled = runtime.getBoolean("edge_enabled", false)
             )
+            secureStore.write(encode(migrated))
+            legacy.edit().clear().commit()
+            runtime.edit().clear().commit()
+            migrated
         }
 
         fun save(context: Context, settings: AssistantSettings) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putBoolean("floating_enabled", settings.floatingEnabled)
-                .putInt("floating_opacity", settings.floatingOpacity.coerceIn(10, 100))
-                .putInt("floating_size_dp", settings.floatingSizeDp.coerceIn(40, 80))
-                .putBoolean("floating_panel_enabled", settings.floatingPanelEnabled)
-                .putBoolean("animations_enabled", settings.animationsEnabled)
-                .putBoolean("wake_phrase_enabled", settings.wakePhraseEnabled)
-                .putBoolean("auto_start_after_reboot", settings.autoStartAfterReboot)
-                .putString("performance_mode", settings.performanceMode.name)
-                .putBoolean("keep_screen_awake", settings.keepScreenAwakeDuringTasks)
-                .apply()
+            runBlocking(Dispatchers.IO) { store(context).write(encode(settings)) }
+        }
+
+        private fun encode(value: AssistantSettings): String = listOf(
+            "v1",
+            value.floatingEnabled,
+            value.floatingOpacity,
+            value.floatingSizeDp,
+            value.floatingPanelEnabled,
+            value.animationsEnabled,
+            value.wakePhraseEnabled,
+            value.autoStartAfterReboot,
+            value.performanceMode.name,
+            value.keepScreenAwakeDuringTasks,
+            value.pendingEnable,
+            value.edgeEnabled
+        ).joinToString("|")
+
+        private fun decode(value: String): AssistantSettings {
+            val fields = value.split("|")
+            require(fields.size == 12 && fields[0] == "v1") { "Unsupported encrypted settings format" }
+            return AssistantSettings(
+                floatingEnabled = fields[1].toBooleanStrict(),
+                floatingOpacity = fields[2].toInt().coerceIn(10, 100),
+                floatingSizeDp = fields[3].toInt().coerceIn(40, 80),
+                floatingPanelEnabled = fields[4].toBooleanStrict(),
+                animationsEnabled = fields[5].toBooleanStrict(),
+                wakePhraseEnabled = fields[6].toBooleanStrict(),
+                autoStartAfterReboot = fields[7].toBooleanStrict(),
+                performanceMode = PerformanceMode.valueOf(fields[8]),
+                keepScreenAwakeDuringTasks = fields[9].toBooleanStrict(),
+                pendingEnable = fields[10].toBooleanStrict(),
+                edgeEnabled = fields[11].toBooleanStrict()
+            )
         }
     }
 }
