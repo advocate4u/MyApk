@@ -269,6 +269,9 @@ class MainActivity : Activity() {
     }
 
     private fun startDictation() {
+        android.app.AlertDialog.Builder(this).setTitle("Offline voice input is not available yet").setMessage("Android SpeechRecognizer may use network services. MyAssist blocks it to preserve offline-only operation. Offline whisper.cpp is planned for Phase 2. You can type instead.").setPositiveButton("OK", null).show()
+        return
+        /* Phase 2: replace this disabled system-provider path with a verified local engine. */
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             toast("No speech recognition service is available. Install/enable a speech service.")
             return
