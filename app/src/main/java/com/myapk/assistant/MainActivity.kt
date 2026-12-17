@@ -130,13 +130,28 @@ class MainActivity : Activity() {
             // Android 15+ enforces edge-to-edge for targetSdk 35. Keep the header and
             // bottom tab bar inside the system-bar/gesture insets on Samsung One UI too.
             setOnApplyWindowInsetsListener { view, insets ->
-                val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars())
-                val ime = insets.getInsets(android.view.WindowInsets.Type.ime())
+                val leftInset: Int
+                val topInset: Int
+                val rightInset: Int
+                val bottomInset: Int
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars())
+                    val ime = insets.getInsets(android.view.WindowInsets.Type.ime())
+                    leftInset = bars.left
+                    topInset = bars.top
+                    rightInset = bars.right
+                    bottomInset = maxOf(bars.bottom, if (insets.isVisible(android.view.WindowInsets.Type.ime())) ime.bottom else 0)
+                } else {
+                    leftInset = insets.systemWindowInsetLeft
+                    topInset = insets.systemWindowInsetTop
+                    rightInset = insets.systemWindowInsetRight
+                    bottomInset = insets.systemWindowInsetBottom
+                }
                 view.setPadding(
-                    bars.left + dp(18),
-                    bars.top + dp(12),
-                    bars.right + dp(18),
-                    maxOf(bars.bottom, ime.bottom) + dp(10)
+                    leftInset + dp(18),
+                    topInset + dp(12),
+                    rightInset + dp(18),
+                    bottomInset + dp(10)
                 )
                 insets
             }
