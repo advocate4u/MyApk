@@ -105,8 +105,8 @@ class EdgeHandleService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.END
-            x = 0
-            y = 420
+            x = settings.floatingPositionX
+            y = settings.floatingPositionY
         }
         view.setOnTouchListener { _, event ->
             when (event.action) {
@@ -132,7 +132,15 @@ class EdgeHandleService : Service() {
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!dragged) togglePanel()
+                    if (dragged) {
+                        val latest = AssistantSettings.load(this)
+                        AssistantSettings.save(this, latest.copy(
+                            floatingPositionX = params.x.coerceAtLeast(0),
+                            floatingPositionY = params.y.coerceAtLeast(0)
+                        ))
+                    } else {
+                        togglePanel()
+                    }
                     true
                 }
                 else -> false
