@@ -103,6 +103,10 @@ class SecretaryActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(footer)
         setContentView(root)
+        intent.getStringExtra(EXTRA_INITIAL_INSTRUCTION)?.takeIf { it.isNotBlank() }?.let { instruction ->
+            eventTitle?.setText(instruction)
+            toast("Instruction received. Review the title and choose the date and time before creating it.")
+        }
     }
 
     private fun section(parent: LinearLayout, title: String) {
@@ -230,4 +234,8 @@ class SecretaryActivity : Activity() {
     }
 
     private fun toast(value: String) = Toast.makeText(this, value, Toast.LENGTH_LONG).show()
+
+    companion object {
+        const val EXTRA_INITIAL_INSTRUCTION = "com.myapk.assistant.INITIAL_SECRETARY_INSTRUCTION"
+    }
 }
