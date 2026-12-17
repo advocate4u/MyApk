@@ -11,8 +11,10 @@ class SpeechModelStore(context: Context) {
     private val modelDir = File(context.filesDir, "speech-models").apply { mkdirs() }
     private val modelFile = File(modelDir, "whisper-model.bin")
     private val metadataFile = File(modelDir, "whisper-model.sha256")
+    private val backupFile = File(modelDir, "whisper-model.previous")
 
     fun current(): LocalSpeechModel? {
+        recoverInterruptedImport()
         if (!modelFile.isFile || modelFile.length() < MIN_MODEL_BYTES) return null
         val expected = metadataFile.takeIf { it.isFile }?.readText()?.trim() ?: return null
         val actual = sha256(modelFile)
@@ -20,7 +22,25 @@ class SpeechModelStore(context: Context) {
         return LocalSpeechModel(modelFile, actual, modelFile.length())
     }
 
+    /** Restores the last verified model if the process stopped during replacement. */
+    private fun recoverInterruptedImport() {
+        val expected = metadataFile.takeIf { it.isFile }?.readText()?.trim() ?: return
+        val currentMatches = modelFile.isFile && sha256(modelFile).equals(expected, ignoreCase = true)
+        if (currentMatches) {
+            backupFile.delete()
+            return
+        }
+        val backupMatches = backupFile.isFile && sha256(backupFile).equals(expected, ignoreCase = true)
+        if (backupMatches) {
+            modelFile.delete()
+            if (!backupFile.renameTo(modelFile)) {
+                throw IllegalStateException("Unable to restore the previously verified speech model.")
+            }
+        }
+    }
+
     fun import(context: Context, uri: Uri): LocalSpeechModel {
+        recoverInterruptedImport()
         val temporary = File(modelDir, "whisper-model.importing")
         val digest = MessageDigest.getInstance("SHA-256")
         var total = 0L
@@ -44,7 +64,7 @@ class SpeechModelStore(context: Context) {
         }
         require(total >= MIN_MODEL_BYTES) { "The selected model file is incomplete." }
         val hash = digest.digest().joinToString("") { "%02x".format(it) }
-        val backup = File(modelDir, "whisper-model.previous")
+        val backup = backupFile
         val metadataTemporary = File(modelDir, "whisper-model.sha256.tmp")
         metadataTemporary.writeText(hash)
         if (backup.exists() && !backup.delete()) throw IllegalStateException("Unable to clear the previous model backup.")
