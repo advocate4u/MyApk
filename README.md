@@ -31,7 +31,7 @@ GitHub Actions builds a debug APK on pushes to `main`. Download the `MyAssistant
 
 The APK audit verifies package ID, version metadata, absence of INTERNET permission and APK signature integrity. **It does not prove that the APK can update an already-installed copy.** Before installing over an existing MyAssist installation, compare the signing-certificate SHA-256 digest in the audit report with the installed app's certificate. A certificate mismatch prevents an in-place update. Do not uninstall the existing app to work around a mismatch unless its local data has been backed up and the user explicitly accepts data loss.
 
-For a connected Android device, use `scripts/safe_install_apk.sh path/to/app-debug.apk`. It finds the installed package, extracts its installed base APK, compares package ID, signing-certificate SHA-256 and version code, then uses `adb install -r` only when the update is compatible. It never uninstalls the app or bypasses a signature/version mismatch. Set `ADB_SERIAL` when multiple devices are connected. Android's own installer/Play Protect scan remains in control.
+For a connected Android device, use `bash scripts/safe_install_apk.sh path/to/app-debug.apk`. It finds the installed package, extracts its installed base APK, compares package ID, signing-certificate SHA-256 and version code, then uses `adb install -r` only when the update is compatible. It never uninstalls the app or bypasses a signature/version mismatch. Set `ADB_SERIAL` when multiple devices are connected. Android's own installer/Play Protect scan remains in control.
 
 ## Required physical-device acceptance
 
