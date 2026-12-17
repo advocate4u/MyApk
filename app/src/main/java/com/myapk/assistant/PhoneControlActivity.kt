@@ -381,7 +381,7 @@ class PhoneControlActivity : Activity() {
     }
 
     private fun instructionPercent(text: String): Int? {
-        val match = Regex("""(?i)(?:to|at|से)\\s*(\\d{1,3})\\s*%?|\\b(\\d{1,3})\\s*%""").find(text)
+        val match = Regex("""(?i)(?:to|at|से)\s*(\d{1,3})\s*%?|\b(\d{1,3})\s*%""").find(text)
         val value = (match?.groupValues?.get(1)?.takeIf { it.isNotBlank() }
             ?: match?.groupValues?.get(2))?.toIntOrNull() ?: return null
         if (value !in 0..100) {
