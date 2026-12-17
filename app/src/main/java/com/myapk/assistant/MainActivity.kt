@@ -23,6 +23,8 @@ import android.text.InputType
 import android.speech.tts.TextToSpeech
 import java.util.Locale
 import java.io.File
+import com.myapk.assistant.automation.AssistantCommand
+import com.myapk.assistant.automation.LocalCommandRouter
 import com.myapk.assistant.core.config.AssistantSettings
 import com.myapk.assistant.security.SecurityStore
 import com.myapk.assistant.knowledge.KnowledgeTextCache
@@ -189,6 +191,24 @@ class MainActivity : Activity() {
                         background = MyAssistDesign.fieldBackground(this@MainActivity)
                     }
                     content.addView(editor, LinearLayout.LayoutParams(-1, dp(230)))
+                    content.addView(sectionLabel("PHONE INSTRUCTIONS", "Type a simple Hindi or English instruction. MyAssist interprets it locally, then asks you to review before opening a system app."))
+                    val commandInput = EditText(this).apply {
+                        hint = "e.g. Open Wi-Fi settings / Set alarm at 07:30 / Call 9876543210"
+                        minLines = 2
+                        maxLines = 3
+                        textSize = 14f
+                        setPadding(dp(14), dp(12), dp(14), dp(12))
+                        setTextColor(Color.rgb(35,52,75))
+                        background = MyAssistDesign.fieldBackground(this@MainActivity)
+                    }
+                    content.addView(commandInput, LinearLayout.LayoutParams(-1, dp(82)).apply { topMargin = dp(8) })
+                    content.addView(button("Review instruction") { reviewLocalInstruction(commandInput.text.toString()) })
+                    content.addView(TextView(this).apply {
+                        text = "Examples: open calendar • open Bluetooth settings • मोबाइल डेटा सेटिंग खोलो • set alarm at 07:30. Android may restrict direct Wi-Fi/mobile-data toggles; MyAssist opens the relevant system settings instead."
+                        textSize = 12f
+                        setTextColor(Color.rgb(90,105,125))
+                        setPadding(dp(4), dp(6), dp(4), dp(10))
+                    })
                     content.addView(sectionLabel("VOICE INPUT", "Offline dictation needs a speech model imported from your phone."))
                     val voiceActions = LinearLayout(this).apply {
                         orientation = LinearLayout.HORIZONTAL
@@ -457,6 +477,74 @@ class MainActivity : Activity() {
         show(requestedTab?.takeIf { it in validTabs }
             ?: if (intent?.action == Intent.ACTION_PROCESS_TEXT || intent?.getStringExtra(EdgeHandleService.EXTRA_QUICK_ACTION) != null) "Assistant" else selectedTab)
     }
+    /**
+     * Interprets a small deterministic offline command vocabulary. Nothing is launched
+     * until the user reviews the proposal and taps Continue.
+     */
+    private fun reviewLocalInstruction(input: String) {
+        val parsed = LocalCommandRouter.parse(input)
+        if (parsed == null) {
+            toast("I could not safely understand that instruction. Try a simpler Hindi or English phrase.")
+            return
+        }
+        val summary = when (val command = parsed.command) {
+            is AssistantCommand.OpenDialer ->
+                "Open the phone dialer" + (command.phoneNumber?.let { " with $it" } ?: "")
+            is AssistantCommand.ComposeSms ->
+                "Open the SMS composer" + (command.phoneNumber?.let { " for $it" } ?: "") +
+                    (command.message?.let { "\nMessage draft: $it" } ?: "")
+            AssistantCommand.OpenCalendar -> "Open your calendar app"
+            AssistantCommand.OpenSecretary -> "Open MyAssist Personal Secretary"
+            is AssistantCommand.SetAlarm ->
+                "Open the alarm app to set ${"%02d".format(command.hour)}:${"%02d".format(command.minute)}"
+            AssistantCommand.OpenWifiSettings -> "Open Android Wi-Fi settings"
+            AssistantCommand.OpenBluetoothSettings -> "Open Android Bluetooth settings"
+            AssistantCommand.OpenInternetSettings -> "Open Android Internet / network settings"
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Review instruction")
+            .setMessage("$summary\n\nNothing has happened yet. Continue only if this is what you intended.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Continue") { _, _ -> executeReviewedCommand(parsed.command) }
+            .show()
+    }
+
+    private fun executeReviewedCommand(command: AssistantCommand) {
+        val target = when (command) {
+            is AssistantCommand.OpenDialer -> {
+                val uri = command.phoneNumber?.let { Uri.parse("tel:" + Uri.encode(it)) }
+                Intent(Intent.ACTION_DIAL, uri)
+            }
+            is AssistantCommand.ComposeSms -> {
+                val uri = Uri.parse("smsto:" + Uri.encode(command.phoneNumber.orEmpty()))
+                Intent(Intent.ACTION_SENDTO, uri).apply {
+                    command.message?.let { putExtra("sms_body", it) }
+                }
+            }
+            AssistantCommand.OpenCalendar ->
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)
+            AssistantCommand.OpenSecretary ->
+                Intent(this, SecretaryActivity::class.java)
+            is AssistantCommand.SetAlarm ->
+                Intent(android.provider.AlarmClock.ACTION_SET_ALARM).apply {
+                    putExtra(android.provider.AlarmClock.EXTRA_HOUR, command.hour)
+                    putExtra(android.provider.AlarmClock.EXTRA_MINUTES, command.minute)
+                    putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, command.label ?: "MyAssist reminder")
+                    putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, false)
+                }
+            AssistantCommand.OpenWifiSettings -> Intent(Settings.ACTION_WIFI_SETTINGS)
+            AssistantCommand.OpenBluetoothSettings -> Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
+            AssistantCommand.OpenInternetSettings -> Intent(Settings.ACTION_WIRELESS_SETTINGS)
+        }
+        try {
+            startActivity(target)
+        } catch (_: android.content.ActivityNotFoundException) {
+            toast("The required Android system app or settings screen is unavailable.")
+        } catch (_: SecurityException) {
+            toast("Android blocked this action. Open the setting manually from Phone Control Center.")
+        }
+    }
+
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
         if (selectedTab != "Home") {
