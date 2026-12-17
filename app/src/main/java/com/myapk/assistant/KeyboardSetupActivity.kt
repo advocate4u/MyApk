@@ -28,19 +28,6 @@ class KeyboardSetupActivity : Activity() {
         }
         val scrollContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val scroll = ScrollView(this).apply { addView(scrollContent) }
-        val header = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        header.addView(actionButton("‹ Back") { finish() }, LinearLayout.LayoutParams(-2, -2))
-        header.addView(TextView(this).apply {
-            text = "Keyboard detection setup"
-            textSize = 21f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(ink)
-            setPadding(12, 0, 0, 0)
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        scrollContent.addView(header)
         scrollContent.addView(TextView(this).apply {
             text = "Keyboard detection setup"
             textSize = 24f
@@ -94,6 +81,7 @@ class KeyboardSetupActivity : Activity() {
             setPadding(0, 18, 0, 12)
         })
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(actionButton("← Back") { finish() })
         setContentView(root)
     }
 
