@@ -19,7 +19,7 @@ object DocumentTextExtractor {
         val name = file.name.lowercase()
         val value = when {
             name.endsWith(".txt") || name.endsWith(".md") || name.endsWith(".csv") ->
-                file.inputStream().bufferedReader(StandardCharsets.UTF_8).use { it.readText() }
+                readBoundedText(file)
             name.endsWith(".docx") -> extractDocx(file)
             name.endsWith(".xlsx") -> extractXlsx(file)
             name.endsWith(".pdf") -> throw UnsupportedOperationException("PDF extraction is handled by the on-device OCR processor.")
@@ -29,6 +29,18 @@ object DocumentTextExtractor {
         }
         return value.replace("\u0000", "").take(MAX_CHARS).trim()
     }
+
+    private fun readBoundedText(file: File): String =
+        file.inputStream().bufferedReader(StandardCharsets.UTF_8).use { reader ->
+            val output = StringBuilder()
+            val buffer = CharArray(8192)
+            while (output.length < MAX_CHARS) {
+                val count = reader.read(buffer, 0, minOf(buffer.size, MAX_CHARS - output.length))
+                if (count < 0) break
+                output.append(buffer, 0, count)
+            }
+            output.toString()
+        }
 
     private fun extractDocx(file: File): String {
         val xml = readOfficeEntries(file)["word/document.xml"]
