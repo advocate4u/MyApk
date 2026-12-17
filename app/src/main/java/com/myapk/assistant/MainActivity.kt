@@ -60,6 +60,9 @@ class MainActivity : Activity() {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var pendingSpeakAfterInit = false
+    private var commandInput: EditText? = null
+    private var voiceCommandMode = false
+    private var pendingContactInstruction: String? = null
     private var ttsStatusView: TextView? = null
     private val languages = listOf("English (India)" to "en-IN", "हिन्दी (भारत)" to "hi-IN")
 
@@ -242,7 +245,7 @@ class MainActivity : Activity() {
                     }
                     content.addView(editor, LinearLayout.LayoutParams(-1, dp(230)))
                     content.addView(sectionLabel("PHONE INSTRUCTIONS", "Type a simple Hindi or English instruction. MyAssist interprets it locally, then asks you to review before opening a system app."))
-                    val commandInput = EditText(this).apply {
+                    commandInput = EditText(this).apply {
                         hint = "e.g. Open Wi-Fi settings / Set alarm at 07:30 / Call 9876543210"
                         minLines = 2
                         maxLines = 3
@@ -252,7 +255,7 @@ class MainActivity : Activity() {
                         background = MyAssistDesign.fieldBackground(this@MainActivity)
                     }
                     content.addView(commandInput, LinearLayout.LayoutParams(-1, dp(82)).apply { topMargin = dp(8) })
-                    content.addView(button("Review instruction") { reviewLocalInstruction(commandInput.text.toString()) })
+                    content.addView(button("Review instruction") { reviewLocalInstruction(commandInput?.text?.toString().orEmpty()) })
                     content.addView(TextView(this).apply {
                         text = "Examples: open calendar • open Bluetooth settings • मोबाइल डेटा सेटिंग खोलो • set alarm at 07:30. Android may restrict direct Wi-Fi/mobile-data toggles; MyAssist opens the relevant system settings instead."
                         textSize = 12f
@@ -277,6 +280,10 @@ class MainActivity : Activity() {
                         setOnClickListener { if (listening) stopDictation() else startDictation() }
                     }
                     voiceActions.addView(micButton, LinearLayout.LayoutParams(0, -2, 1f))
+                    voiceActions.addView(button("🎙 Voice phone command") {
+                        voiceCommandMode = true
+                        startDictation()
+                    })
                     voiceActions.addView(button("Import model") { chooseSpeechModel() })
                     content.addView(voiceActions)
                     micStatusView = TextView(this).apply {
@@ -291,8 +298,8 @@ class MainActivity : Activity() {
                         val dictated = editor.text.toString().trim()
                         if (dictated.isBlank()) toast("Dictate an instruction first.")
                         else {
-                            commandInput.setText(dictated.take(1000))
-                            toast("Instruction filled in. Review it before running.")
+                            commandInput?.setText(dictated.take(1000))
+                            reviewLocalInstruction(dictated)
                         }
                     })
                     ttsStatusView = TextView(this).apply {
@@ -544,29 +551,90 @@ class MainActivity : Activity() {
     private fun reviewLocalInstruction(input: String) {
         val parsed = LocalCommandRouter.parse(input)
         if (parsed == null) {
-            toast("I could not safely understand that instruction. Try a simpler Hindi or English phrase.")
+            toast("I could not safely understand that instruction. Try a simple Hindi or English command.")
             return
         }
-        val summary = when (val command = parsed.command) {
-            is AssistantCommand.OpenDialer ->
-                "Open the phone dialer" + (command.phoneNumber?.let { " with $it" } ?: "")
-            is AssistantCommand.ComposeSms ->
-                "Open the SMS composer" + (command.phoneNumber?.let { " for $it" } ?: "") +
-                    (command.message?.let { "\nMessage draft: $it" } ?: "")
-            AssistantCommand.OpenCalendar -> "Open your calendar app"
-            is AssistantCommand.OpenSecretary -> "Open MyAssist Personal Secretary\\nInstruction: ${command.instruction}"
-            is AssistantCommand.OpenPhoneControl -> "Open MyAssist Phone Control Center\\nInstruction: ${command.instruction}"
-            is AssistantCommand.SetAlarm ->
-                "Open the alarm app to set ${"%02d".format(command.hour)}:${"%02d".format(command.minute)}"
-            AssistantCommand.OpenWifiSettings -> "Open Android Wi-Fi settings"
-            AssistantCommand.OpenBluetoothSettings -> "Open Android Bluetooth settings"
-            AssistantCommand.OpenInternetSettings -> "Open Android Internet / network settings"
+        val contactName = when (val command = parsed.command) {
+            is AssistantCommand.OpenDialer -> command.contactName
+            is AssistantCommand.ComposeSms -> command.contactName
+            else -> null
         }
-        android.app.AlertDialog.Builder(this)
-            .setTitle("Review instruction")
-            .setMessage("$summary\n\nNothing has happened yet. Continue only if this is what you intended.")
+        if (contactName != null) {
+            if (checkSelfPermission(Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                pendingContactInstruction = input
+                requestPermissions(arrayOf(Manifest.permission.READ_CONTACTS), 42)
+                return
+            }
+            resolveVoiceContact(parsed, contactName)
+            return
+        }
+        showVoiceCommandReview(parsed.command)
+    }
+
+    private fun resolveVoiceContact(
+        parsed: com.myapk.assistant.automation.ParsedAssistantCommand,
+        spokenName: String
+    ) {
+        val matches = mutableListOf<Pair<String, String>>()
+        val lookup = android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_FILTER_URI
+            .buildUpon().appendPath(Uri.encode(spokenName)).build()
+        contentResolver.query(
+            lookup,
+            arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER),
+            null, null, null
+        )?.use { cursor ->
+            val nameCol = cursor.getColumnIndex(android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+            val numberCol = cursor.getColumnIndex(android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER)
+            while (cursor.moveToNext() && matches.size < 20) {
+                val name = cursor.getString(nameCol).orEmpty()
+                val number = cursor.getString(numberCol).orEmpty()
+                if (name.isNotBlank() && number.isNotBlank() && matches.none { it.second == number }) matches += name to number
+            }
+        }
+        if (matches.isEmpty()) {
+            android.app.AlertDialog.Builder(this).setTitle("Contact not found")
+                .setMessage("I couldn't find '$spokenName' in your contacts. Save this person or speak their phone number.")
+                .setPositiveButton("OK", null).show()
+            return
+        }
+        fun select(match: Pair<String, String>) {
+            val resolved = when (val command = parsed.command) {
+                is AssistantCommand.OpenDialer -> command.copy(phoneNumber = match.second, contactName = match.first)
+                is AssistantCommand.ComposeSms -> command.copy(phoneNumber = match.second, contactName = match.first)
+                else -> command
+            }
+            showVoiceCommandReview(resolved, match.first, match.second)
+        }
+        if (matches.size == 1) select(matches.first())
+        else android.app.AlertDialog.Builder(this).setTitle("Which contact did you mean?")
+            .setItems(matches.map { "${it.first} • ${it.second}" }.toTypedArray()) { _, which -> select(matches[which]) }
+            .setNegativeButton("Cancel", null).show()
+    }
+
+    private fun showVoiceCommandReview(
+        command: AssistantCommand,
+        contactName: String? = null,
+        resolvedNumber: String? = null
+    ) {
+        val summary = when (val item = command) {
+            is AssistantCommand.OpenDialer -> "Open phone dialer" +
+                (item.phoneNumber?.let { " for ${contactName ?: item.contactName ?: it} ($it)" } ?: " (choose a contact in the dialer)")
+            is AssistantCommand.ComposeSms -> "Open SMS composer" +
+                (item.phoneNumber?.let { " for ${contactName ?: item.contactName ?: it} ($it)" } ?: " (choose a contact in the composer)") +
+                (item.message?.let { "\nMessage draft: $it" } ?: "")
+            AssistantCommand.OpenCalendar -> "Open calendar"
+            is AssistantCommand.OpenSecretary -> "Open Personal Secretary\n${item.instruction}"
+            is AssistantCommand.OpenPhoneControl -> "Open Phone Control Center\n${item.instruction}"
+            is AssistantCommand.SetAlarm -> "Open alarm app for ${"%02d".format(item.hour)}:${"%02d".format(item.minute)}"
+            AssistantCommand.OpenWifiSettings -> "Open Wi-Fi settings"
+            AssistantCommand.OpenBluetoothSettings -> "Open Bluetooth settings"
+            AssistantCommand.OpenInternetSettings -> "Open Internet settings"
+        }
+        android.app.AlertDialog.Builder(this).setTitle("Review voice command")
+            .setMessage("$summary\n\nNothing happens until you tap Continue.")
             .setNegativeButton("Cancel", null)
-            .setPositiveButton("Continue") { _, _ -> executeReviewedCommand(parsed.command) }
+            .setPositiveButton("Continue") { _, _ -> executeReviewedCommand(command) }
             .show()
     }
 
@@ -861,6 +929,12 @@ class MainActivity : Activity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 42) {
+            val instruction = pendingContactInstruction
+            pendingContactInstruction = null
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED && instruction != null) reviewLocalInstruction(instruction)
+            else toast("Contacts permission is needed to find people by spoken name. You can still speak their phone number.")
+        }
         if (requestCode == 41) {
             if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 editor.post { startDictation() }
@@ -1000,11 +1074,19 @@ class MainActivity : Activity() {
                         updateMicUi("No speech detected. Tap the microphone to try again.")
                         toast("No speech detected. Please try again.")
                     } else {
-                        val old = editor.text.toString()
-                        editor.setText(if (old.isBlank()) result.trim() else old.trimEnd() + " " + result.trim())
-                        editor.setSelection(editor.text.length)
-                        updateMicUi("Transcription added to your draft.")
-                        toast("Offline transcription complete.")
+                        if (voiceCommandMode) {
+                            voiceCommandMode = false
+                            commandInput?.setText(result.trim())
+                            updateMicUi("Voice command recognized. Review the action before it runs.")
+                            toast("Voice command understood. Review the proposed action.")
+                            reviewLocalInstruction(result.trim())
+                        } else {
+                            val old = editor.text.toString()
+                            editor.setText(if (old.isBlank()) result.trim() else old.trimEnd() + " " + result.trim())
+                            editor.setSelection(editor.text.length)
+                            updateMicUi("Transcription added to your draft.")
+                            toast("Offline transcription complete.")
+                        }
                     }
                 }
             } catch (error: Throwable) {
