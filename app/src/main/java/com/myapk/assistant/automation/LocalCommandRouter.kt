@@ -44,6 +44,8 @@ object LocalCommandRouter {
             text.contains("airplane mode") || text.contains("brightness") || text.contains("volume") ||
             text.contains("location settings") || text.contains("do not disturb") ||
             text.contains("battery saver") || text.contains("bluetooth") || text.contains("wi-fi") ||
+            text.contains("connect device") || text.contains("connect to device") || text.contains("paired device") ||
+            text.contains("new device") || text.contains("pair ") ||
             text.contains("wifi") || text.contains("mobile data") || text.contains("internet settings") ||
             text.contains("पेयर") || text.contains("डिवाइस जोड़") || text.contains("टॉर्च") ||
             text.contains("फ्लैशलाइट") || text.contains("हॉटस्पॉट") || text.contains("ब्राइटनेस") ||
