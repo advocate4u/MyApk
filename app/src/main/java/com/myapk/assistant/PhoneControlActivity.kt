@@ -71,10 +71,10 @@ class PhoneControlActivity : Activity() {
                 insets
             }
         }
-        val scrollContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(2, 8, 2, dp(18)) }
+        val scrollContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(2), dp(8), dp(2), dp(18)) }
         val scroll = ScrollView(this).apply { clipToPadding = false; overScrollMode = View.OVER_SCROLL_NEVER; addView(scrollContent) }
         scrollContent.addView(TextView(this).apply {
-            text = "Phone Control Center"
+            text = "Phone control"
             textSize = 28f
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             setTextColor(ink)
@@ -83,12 +83,12 @@ class PhoneControlActivity : Activity() {
             text = "Run an approved English or Hindi instruction, or use the controls below. Restricted settings open Android's own secure panels."
             textSize = 14f
             setTextColor(muted)
-            setPadding(0, 8, 0, 14)
+            setPadding(0, dp(8), 0, dp(14)); setLineSpacing(dp(3).toFloat(), 1f)
         })
         status = TextView(this).apply {
             textSize = 13f
             setTextColor(ink)
-            setPadding(14, 12, 14, 12)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
             background = MyAssistDesign.cardBackground(this@PhoneControlActivity)
         }
         scrollContent.addView(status)
@@ -97,7 +97,7 @@ class PhoneControlActivity : Activity() {
             hint = "Try: turn on torch / open Wi-Fi / pair Bluetooth"
             textSize = 14f
             setSingleLine(true)
-            setPadding(12, 10, 12, 10)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
             background = MyAssistDesign.fieldBackground(this@PhoneControlActivity)
         }
         scrollContent.addView(command)
@@ -106,7 +106,7 @@ class PhoneControlActivity : Activity() {
             text = "Quick instructions recognise common English and Hindi phrases for flashlight, Bluetooth, Wi-Fi, mobile data, hotspot, airplane mode, brightness, volume, location, DND and battery saver. Android may require you to finish the action in its system panel."
             textSize = 12f
             setTextColor(muted)
-            setPadding(0, 4, 0, 12)
+            setPadding(0, dp(4), 0, dp(12))
         })
 
         section(scrollContent, "Connectivity")
@@ -129,13 +129,13 @@ class PhoneControlActivity : Activity() {
         section(scrollContent, "Device controls")
         card(scrollContent, "Flashlight", "Toggle the phone torch. Android may ask for camera permission because the torch is controlled through the camera service.",
             "Toggle flashlight" to { toggleTorch() })
-        torchStatus = TextView(this).apply { text = "Flashlight state: not checked"; textSize = 12f; setTextColor(muted); setPadding(4, 0, 4, 8) }
+        torchStatus = TextView(this).apply { text = "Flashlight state: not checked"; textSize = 12f; setTextColor(muted); setPadding(dp(4), 0, dp(4), dp(8)) }
         scrollContent.addView(torchStatus)
         card(scrollContent, "Volume", "Adjust media volume using the phone's normal volume stream.",
             "Media volume" to { showVolumeControl() },
             "Sound & vibration settings" to { openSettings(Settings.ACTION_SOUND_SETTINGS) })
         section(scrollContent, "Display & accessibility")
-        brightnessLabel = TextView(this).apply { textSize = 13f; setTextColor(ink); setPadding(0, 6, 0, 4) }
+        brightnessLabel = TextView(this).apply { textSize = 13f; setTextColor(ink); setPadding(0, dp(6), 0, dp(4)) }
         scrollContent.addView(brightnessLabel)
         brightnessSeek = SeekBar(this).apply {
             max = 100
@@ -166,10 +166,10 @@ class PhoneControlActivity : Activity() {
             text = "Privacy & Android limits\nMyAssist works offline. Android may require you to approve a system panel, pairing prompt, special permission or device action. Mobile data, Wi-Fi toggles, airplane mode, DND and some radios cannot be silently changed by ordinary apps. A successful hand-off is not reported as a successful state change."
             textSize = 12f
             setTextColor(muted)
-            setPadding(4, 18, 4, 12)
+            setPadding(dp(4), dp(18), dp(4), dp(12))
         })
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        val footer = LinearLayout(this).apply { setPadding(12, 6, 12, 8); gravity = Gravity.CENTER }
+        val footer = LinearLayout(this).apply { setPadding(dp(12), dp(6), dp(12), dp(8)); gravity = Gravity.CENTER }
         footer.addView(actionButton("← Back to MyAssist") { finish() })
         root.addView(footer)
         setContentView(root)
@@ -183,7 +183,7 @@ class PhoneControlActivity : Activity() {
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(ink)
-            setPadding(0, 18, 0, 8)
+            setPadding(0, dp(18), 0, dp(8))
         })
     }
 
@@ -208,7 +208,7 @@ class PhoneControlActivity : Activity() {
             textSize = 13f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(ink)
-            background = MyAssistDesign.buttonBackground(this@PhoneControlActivity)
+            background = MyAssistDesign.ripple(this@PhoneControlActivity, MyAssistDesign.buttonBackground(this@PhoneControlActivity))
             minHeight = dp(50)
             setOnClickListener { action() }
         }
