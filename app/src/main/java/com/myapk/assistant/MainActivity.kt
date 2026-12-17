@@ -107,7 +107,22 @@ class MainActivity : Activity() {
                     content.addView(editor, LinearLayout.LayoutParams(-1,0,1f))
                     content.addView(button("Dictate offline") { startDictation() }); content.addView(button("Stop") { stopDictation() }); content.addView(button("Clean text") { cleanText() }); content.addView(button("Roman Hindi to हिन्दी") { transliterate() }); content.addView(button("Read aloud") { speakText() }); content.addView(button("Copy") { copyText() }); content.addView(button(if (intent?.action == Intent.ACTION_PROCESS_TEXT) "Apply to field" else "Share") { if (intent?.action == Intent.ACTION_PROCESS_TEXT) applyToField() else shareText() }); content.addView(button("Import offline speech model") { chooseSpeechModel() })
                 }
-                "Knowledge" -> { content.addView(TextView(this).apply { text = "Knowledge Studio"; textSize = 21f; setPadding(0,12,0,8) }); content.addView(TextView(this).apply { text = "Add Acts, rules, judgments, RTI references and your own documents. Files are copied into private app storage.\n\nSaved documents: " + knowledgeDir.listFiles()?.filter { it.isFile }?.joinToString("\n") { it.name }.orEmpty().ifBlank { "None yet" } + "\n\nDocument indexing, page-cited answers and source-based drafting are not connected yet."; textSize = 14f }); content.addView(button("Add PDF / DOCX / TXT / image") { chooseKnowledgeDocuments() }) }
+                "Knowledge" -> {
+                    content.addView(TextView(this).apply { text = "Knowledge Studio"; textSize = 22f; setPadding(0,12,0,8) })
+                    content.addView(TextView(this).apply { text = "Private documents stored on this phone"; textSize = 14f })
+                    content.addView(button("＋ Add PDF / DOCX / TXT / image") { chooseKnowledgeDocuments() })
+                    val docs = knowledgeDir.listFiles()?.filter { it.isFile }?.sortedByDescending { it.lastModified() }.orEmpty()
+                    content.addView(TextView(this).apply { text = "${docs.size} saved document(s)"; textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setPadding(0,14,0,8) })
+                    if (docs.isEmpty()) content.addView(TextView(this).apply { text = "No documents yet. Add an Act, rule, judgment, RTI reference or personal document."; textSize = 13f; setPadding(0,8,0,8) })
+                    docs.forEach { file ->
+                        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                        val details = TextView(this).apply { text = file.name + "\\n" + String.format(Locale.ROOT, "%.1f MB", file.length() / 1048576.0); textSize = 13f; setPadding(4,10,4,10) }
+                        row.addView(details, LinearLayout.LayoutParams(0,-2,1f))
+                        row.addView(button("Delete") { android.app.AlertDialog.Builder(this@MainActivity).setTitle("Delete local document?").setMessage(file.name).setNegativeButton("Cancel",null).setPositiveButton("Delete") { _, _ -> if (file.delete()) { toast("Document deleted from this device."); buildUi() } else toast("Could not delete document.") }.show() })
+                        content.addView(row)
+                    }
+                    content.addView(TextView(this).apply { text = "Next integration: local text extraction, OCR, searchable libraries and page-cited answers. File selection and private local storage are implemented; document understanding is not active yet."; textSize = 12f; setTextColor(Color.DKGRAY); setPadding(0,14,0,8) })
+                }
                 else -> { content.addView(button("Floating assistant & performance settings") { showAssistantSettings() }); content.addView(button("Enable floating A button") { enableEdgeHandle() }); content.addView(button("Disable floating A button") { disableEdgeHandle() }); content.addView(button("Import offline speech model") { chooseSpeechModel() }); content.addView(TextView(this).apply { text = "Local-first privacy. Microphone and overlay permissions are requested only when needed."; setPadding(0,12,0,0) }) }
             }
         }
