@@ -104,7 +104,7 @@ class MainActivity : Activity() {
             content.removeAllViews()
             content.addView(TextView(this).apply { text = "MyAssist"; textSize = 26f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.rgb(25,45,75)) })
             when (tab) {
-                "Home" -> { content.addView(TextView(this).apply { text = "Your private Hindi-English assistant"; textSize = 17f; setPadding(0,12,0,18) }); content.addView(button("Start writing or dictate") { show("Assistant") }); content.addView(button("Open Knowledge Studio") { show("Knowledge") }); content.addView(button("Enable floating assistant") { enableEdgeHandle() }) }
+                "Home" -> { content.addView(TextView(this).apply { text = "Your private Hindi-English assistant"; textSize = 17f; setPadding(0,12,0,18) }); content.addView(button("Start writing or dictate") { show("Assistant") }); content.addView(button("Open Knowledge Studio") { show("Knowledge") }); content.addView(button("Enable floating assistant") { enableEdgeHandle() }); content.addView(button("Keyboard detection settings") { openKeyboardDetectionSettings() }) }
                 "Assistant" -> {
                     language = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, languages.map { it.first }) }
                     content.addView(language)
@@ -144,7 +144,7 @@ class MainActivity : Activity() {
                     }
                     content.addView(TextView(this).apply { text = "Next integration: local text extraction, OCR, searchable libraries and page-cited answers. File selection and private local storage are implemented; document understanding is not active yet."; textSize = 12f; setTextColor(Color.DKGRAY); setPadding(0,14,0,8) })
                 }
-                else -> { content.addView(button("Floating assistant & performance settings") { showAssistantSettings() }); content.addView(button("Enable floating A button") { enableEdgeHandle() }); content.addView(button("Disable floating A button") { disableEdgeHandle() }); content.addView(button("Import offline speech model") { chooseSpeechModel() }); content.addView(TextView(this).apply { text = "Local-first privacy. Microphone and overlay permissions are requested only when needed."; setPadding(0,12,0,0) }) }
+                else -> { content.addView(button("Floating assistant & performance settings") { showAssistantSettings() }); content.addView(button("Enable floating A button") { enableEdgeHandle() }); content.addView(button("Keyboard detection settings") { openKeyboardDetectionSettings() }); content.addView(button("Disable floating A button") { disableEdgeHandle() }); content.addView(button("Import offline speech model") { chooseSpeechModel() }); content.addView(TextView(this).apply { text = "Local-first privacy. Microphone and overlay permissions are requested only when needed."; setPadding(0,12,0,0) }) }
             }
         }
         root.addView(scroll, LinearLayout.LayoutParams(-1,0,1f))
@@ -251,7 +251,29 @@ class MainActivity : Activity() {
         AssistantSettings.save(this, settings.copy(floatingEnabled = true, edgeEnabled = true))
         val serviceIntent = Intent(this, EdgeHandleService::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent) else startService(serviceIntent)
-        toast("Edge handle enabled")
+        toast("Floating assistant service enabled. The bubble appears when the keyboard opens.")
+        promptForKeyboardDetection()
+    }
+
+    private fun promptForKeyboardDetection() {
+        if (isKeyboardDetectionEnabled()) return
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Enable keyboard detection")
+            .setMessage("To show the movable MyAssist button only while a keyboard is open, enable MyAssist under Android Accessibility settings. MyAssist checks keyboard visibility only; it does not read typed text or screen content.")
+            .setNegativeButton("Later", null)
+            .setPositiveButton("Open settings") { _, _ -> openKeyboardDetectionSettings() }
+            .show()
+    }
+
+    private fun openKeyboardDetectionSettings() {
+        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+    }
+
+    private fun isKeyboardDetectionEnabled(): Boolean {
+        val manager = getSystemService(Context.ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager
+        return manager.getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+            .any { it.resolveInfo.serviceInfo.packageName == packageName &&
+                it.resolveInfo.serviceInfo.name == KeyboardVisibilityService::class.java.name }
     }
 
     private fun disableEdgeHandle() {

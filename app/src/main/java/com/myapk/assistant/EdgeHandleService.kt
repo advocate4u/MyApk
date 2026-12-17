@@ -12,6 +12,9 @@ import android.os.IBinder
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.WindowManager
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import android.os.Build
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.myapk.assistant.core.config.AssistantSettings
@@ -27,6 +30,14 @@ class EdgeHandleService : Service() {
     private var touchX = 0f
     private var touchY = 0f
     private var dragged = false
+    private var keyboardVisible = false
+    private val keyboardReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != ACTION_KEYBOARD_VISIBILITY_CHANGED) return
+            keyboardVisible = intent.getBooleanExtra(EXTRA_KEYBOARD_VISIBLE, false)
+            if (keyboardVisible) showHandle() else removeHandle()
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -42,7 +53,13 @@ class EdgeHandleService : Service() {
                 .setSmallIcon(android.R.drawable.ic_dialog_info).setOngoing(true).build()
         }
         startForeground(NOTIFICATION_ID, notification)
-        showHandle()
+        val filter = IntentFilter(ACTION_KEYBOARD_VISIBILITY_CHANGED)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(keyboardReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(keyboardReceiver, filter)
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -57,7 +74,8 @@ class EdgeHandleService : Service() {
         }
         val settings = AssistantSettings.load(this)
         if (!settings.edgeEnabled) AssistantSettings.save(this, settings.copy(edgeEnabled = true))
-        showHandle()
+        // The accessibility service controls bubble visibility. The panel is never auto-expanded.
+        if (keyboardVisible) showHandle()
         return START_STICKY
     }
 
@@ -246,6 +264,7 @@ class EdgeHandleService : Service() {
     override fun onDestroy() {
         removePanel()
         removeHandle()
+        runCatching { unregisterReceiver(keyboardReceiver) }
         super.onDestroy()
     }
 
@@ -253,6 +272,8 @@ class EdgeHandleService : Service() {
 
     companion object {
         const val ACTION_STOP = "com.myapk.assistant.STOP_EDGE_HANDLE"
+        const val ACTION_KEYBOARD_VISIBILITY_CHANGED = "com.myapk.assistant.KEYBOARD_VISIBILITY_CHANGED"
+        const val EXTRA_KEYBOARD_VISIBLE = "keyboard_visible"
         const val EXTRA_QUICK_ACTION = "com.myapk.assistant.QUICK_ACTION"
         const val ACTION_DICTATE = "dictate"
         const val ACTION_CLIPBOARD = "clipboard"

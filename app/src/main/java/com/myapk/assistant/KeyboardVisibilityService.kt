@@ -1,0 +1,57 @@
+package com.myapk.assistant
+
+import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.Intent
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityWindowInfo
+
+/**
+ * Detects only whether Android's input-method window is visible.
+ *
+ * MyAssist does not read typed text, passwords, screen content, or UI node values.
+ * The service sends a boolean signal to the floating overlay service.
+ */
+class KeyboardVisibilityService : AccessibilityService() {
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        serviceInfo = serviceInfo.apply {
+            eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED or
+                AccessibilityEvent.TYPE_WINDOWS_CHANGED or
+                AccessibilityEvent.TYPE_VIEW_FOCUSED
+            feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
+            flags = AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+            notificationTimeout = 150
+        }
+        publishKeyboardVisibility()
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        publishKeyboardVisibility()
+    }
+
+    override fun onInterrupt() {
+        publishVisibility(false)
+    }
+
+    override fun onDestroy() {
+        publishVisibility(false)
+        super.onDestroy()
+    }
+
+    private fun publishKeyboardVisibility() {
+        val isKeyboardVisible = windows.orEmpty().any { window ->
+            window.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD
+        }
+        publishVisibility(isKeyboardVisible)
+    }
+
+    private fun publishVisibility(visible: Boolean) {
+        sendBroadcast(
+            Intent(EdgeHandleService.ACTION_KEYBOARD_VISIBILITY_CHANGED)
+                .setPackage(packageName)
+                .putExtra(EdgeHandleService.EXTRA_KEYBOARD_VISIBLE, visible)
+        )
+    }
+}

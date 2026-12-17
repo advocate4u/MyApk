@@ -38,6 +38,18 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="User-enabled floating assistant handle for quick access" />
         </service>
+        <service
+            android:name=".KeyboardVisibilityService"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true"
+            android:label="MyAssist keyboard visibility">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/myassist_accessibility_service" />
+        </service>
         <receiver
             android:name=".BootReceiver"
             android:enabled="true"

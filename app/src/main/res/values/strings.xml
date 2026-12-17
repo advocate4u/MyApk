@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="myassist_accessibility_description">Detects whether the keyboard is open so MyAssist can show or hide its floating button. It does not read typed text or screen content.</string>
+</resources>
