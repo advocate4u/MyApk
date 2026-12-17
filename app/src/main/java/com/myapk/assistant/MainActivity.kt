@@ -131,6 +131,7 @@ class MainActivity : Activity() {
                         editor.post { startDictation() }
                     })
                     content.addView(button("▤  Open Knowledge Studio") { show("Knowledge") })
+                    content.addView(button("⚙  Phone Control Center") { startActivity(Intent(this@MainActivity, PhoneControlActivity::class.java)) })
                     content.addView(button("◉  Enable floating assistant") { enableEdgeHandle() })
                     content.addView(TextView(this).apply {
                         text = "PRIVATE BY DESIGN  •  OFFLINE PROCESSING  •  HINDI + ENGLISH"
@@ -355,7 +356,7 @@ class MainActivity : Activity() {
                     }
                     content.addView(TextView(this).apply { text = "Search returns locally extracted source passages with page references. It does not generate legal advice; verify the original document before relying on it."; textSize = 12f; setTextColor(Color.DKGRAY); setPadding(0,14,0,8) })
                 }
-                else -> { content.addView(button("Floating assistant & performance settings") { showAssistantSettings() }); content.addView(button("Enable floating A button") { enableEdgeHandle() }); content.addView(button("Keyboard detection settings") { openKeyboardDetectionSettings() }); content.addView(button("Disable floating A button") { disableEdgeHandle() }); content.addView(button("Import offline speech model") { chooseSpeechModel() }); content.addView(TextView(this).apply { text = "Local-first privacy. Microphone and overlay permissions are requested only when needed."; setPadding(0,12,0,0) }) }
+                else -> { content.addView(button("Phone Control Center") { startActivity(Intent(this@MainActivity, PhoneControlActivity::class.java)) }); content.addView(button("Floating assistant & performance settings") { showAssistantSettings() }); content.addView(button("Enable floating A button") { enableEdgeHandle() }); content.addView(button("Keyboard detection settings") { openKeyboardDetectionSettings() }); content.addView(button("Disable floating A button") { disableEdgeHandle() }); content.addView(button("Import offline speech model") { chooseSpeechModel() }); content.addView(TextView(this).apply { text = "Local-first privacy. Microphone and overlay permissions are requested only when needed."; setPadding(0,12,0,0) }) }
             }
         }
         root.addView(scroll, LinearLayout.LayoutParams(-1,0,1f))
