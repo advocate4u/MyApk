@@ -73,6 +73,11 @@ data class AssistantSettings(
             runBlocking(Dispatchers.IO) { store(context).write(encode(settings)) }
         }
 
+        /** Deletes only encrypted MyAssist preferences after the user explicitly confirms reset. */
+        fun resetEncryptedSettings(context: Context) {
+            runBlocking(Dispatchers.IO) { store(context).resetAfterUserConfirmation() }
+        }
+
         private fun encode(value: AssistantSettings): String = listOf(
             "v1",
             value.floatingEnabled,

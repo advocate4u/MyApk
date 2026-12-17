@@ -20,6 +20,11 @@ class SecurePreferencesStore(
         context.myAssistSecureStore.edit { it[payload] = crypto.encrypt(value) }
     }
 
+    suspend fun resetAfterUserConfirmation() {
+        context.myAssistSecureStore.edit { it.remove(payload) }
+        crypto.deleteKey()
+    }
+
     suspend fun readOrNull(): String? {
         val encrypted = context.myAssistSecureStore.data.first()[payload] ?: return null
         return try {

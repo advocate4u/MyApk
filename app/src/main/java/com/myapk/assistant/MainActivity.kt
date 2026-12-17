@@ -154,8 +154,24 @@ class MainActivity : Activity() {
     }
 
 
+    private fun loadSettingsOrPrompt(): AssistantSettings? = try {
+        AssistantSettings.load(this)
+    } catch (_: Exception) {
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Encrypted settings are locked")
+            .setMessage("MyAssist could not unlock its local settings. Your encrypted data has been preserved. You can keep it and investigate, or explicitly reset MyAssist settings. Reset cannot recover data encrypted with a lost Keystore key.")
+            .setNegativeButton("Keep data", null)
+            .setPositiveButton("Reset MyAssist settings") { _, _ ->
+                runCatching { AssistantSettings.resetEncryptedSettings(this) }
+                    .onSuccess { toast("Encrypted settings reset. Default settings will be used.") }
+                    .onFailure { toast("Settings reset failed. Your data was not intentionally erased.") }
+            }
+            .show()
+        null
+    }
+
     private fun showAssistantSettings() {
-        val current = AssistantSettings.load(this)
+        val current = loadSettingsOrPrompt() ?: return
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(24, 8, 24, 8)
@@ -224,27 +240,29 @@ class MainActivity : Activity() {
     private fun enableEdgeHandle() {
         if (!Settings.canDrawOverlays(this)) {
             val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))
-            val settings = AssistantSettings.load(this)
+            val settings = loadSettingsOrPrompt() ?: return
             AssistantSettings.save(this, settings.copy(pendingEnable = true))
             startActivity(intent)
             toast("Allow display over other apps, then return here.")
             return
         }
-        AssistantSettings.save(this, AssistantSettings.load(this).copy(floatingEnabled = true))
+        val settings = loadSettingsOrPrompt() ?: return
+        AssistantSettings.save(this, settings.copy(floatingEnabled = true, edgeEnabled = true))
         val serviceIntent = Intent(this, EdgeHandleService::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent) else startService(serviceIntent)
         toast("Edge handle enabled")
     }
 
     private fun disableEdgeHandle() {
-        AssistantSettings.save(this, AssistantSettings.load(this).copy(floatingEnabled = false))
+        val settings = loadSettingsOrPrompt() ?: return
+        AssistantSettings.save(this, settings.copy(floatingEnabled = false, edgeEnabled = false, pendingEnable = false))
         stopService(Intent(this, EdgeHandleService::class.java))
         toast("Edge handle disabled")
     }
 
     override fun onResume() {
         super.onResume()
-        val current = AssistantSettings.load(this)
+        val current = loadSettingsOrPrompt() ?: return
         if (current.pendingEnable && Settings.canDrawOverlays(this)) {
             AssistantSettings.save(this, current.copy(floatingEnabled = true, pendingEnable = false, edgeEnabled = true))
             val serviceIntent = Intent(this, EdgeHandleService::class.java)
