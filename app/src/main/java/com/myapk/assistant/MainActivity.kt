@@ -44,6 +44,7 @@ class MainActivity : Activity() {
     private val knowledgeDir by lazy { File(filesDir, "knowledge-documents").apply { mkdirs() } }
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private var ttsStatusView: TextView? = null
     private val languages = listOf("English (India)" to "en-IN", "हिन्दी (भारत)" to "hi-IN")
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,9 +57,13 @@ class MainActivity : Activity() {
             }
         }.start()
         buildUi()
+        // Use the Android system-selected TTS engine. MyAssist does not bundle or download voices.
         tts = TextToSpeech(this) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
-            if (!ttsReady) toast("The phone's installed text-to-speech engine is unavailable.")
+            runOnUiThread {
+                updateTtsStatus()
+                if (!ttsReady) toast("The phone's selected text-to-speech engine could not start. Check system TTS settings.")
+            }
         }
         if (intent?.action == Intent.ACTION_PROCESS_TEXT) {
             editor.setText(intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString().orEmpty())
@@ -105,7 +110,11 @@ class MainActivity : Activity() {
                     content.addView(language)
                     editor = EditText(this).apply { hint = "Speak or type here…"; gravity = Gravity.TOP or Gravity.START; minLines = 8; textSize = 17f; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE; setPadding(14,14,14,14); setBackgroundColor(Color.WHITE) }
                     content.addView(editor, LinearLayout.LayoutParams(-1,0,1f))
-                    content.addView(button("Dictate offline") { startDictation() }); content.addView(button("Stop") { stopDictation() }); content.addView(button("Clean text") { cleanText() }); content.addView(button("Roman Hindi to हिन्दी") { transliterate() }); content.addView(button("Read aloud") { speakText() }); content.addView(button("Copy") { copyText() }); content.addView(button(if (intent?.action == Intent.ACTION_PROCESS_TEXT) "Apply to field" else "Share") { if (intent?.action == Intent.ACTION_PROCESS_TEXT) applyToField() else shareText() }); content.addView(button("Import offline speech model") { chooseSpeechModel() })
+                    ttsStatusView = TextView(this).apply { textSize = 12f; setTextColor(Color.DKGRAY); setPadding(0,8,0,4) }
+                    content.addView(ttsStatusView)
+                    content.addView(button("Phone text-to-speech settings") { openTtsSettings() })
+                    content.addView(button("Dictate offline") { startDictation() }); content.addView(button("Stop") { stopDictation() }); content.addView(button("Clean text") { cleanText() }); content.addView(button("Roman Hindi to हिन्दी") { transliterate() }); content.addView(button("Read aloud") { speakText() }); content.addView(button("Stop reading") { tts?.stop() }); content.addView(button("Copy") { copyText() }); content.addView(button(if (intent?.action == Intent.ACTION_PROCESS_TEXT) "Apply to field" else "Share") { if (intent?.action == Intent.ACTION_PROCESS_TEXT) applyToField() else shareText() }); content.addView(button("Import offline speech model") { chooseSpeechModel() })
+                    updateTtsStatus()
                 }
                 "Knowledge" -> {
                     content.addView(TextView(this).apply { text = "Knowledge Studio"; textSize = 22f; setPadding(0,12,0,8) })
@@ -409,26 +418,66 @@ class MainActivity : Activity() {
 
     private fun stopDictation() { offlineRecorder?.stop(); recognizer?.stopListening(); listening = false }
 
-    // Uses Android's installed/default TTS engine; no voice engine is bundled in this APK.
+    // Read aloud only through an already-installed, non-network voice from the system-selected engine.
+    private fun selectedTtsLocale(): Locale =
+        if (::language.isInitialized && language.selectedItemPosition == 1) Locale("hi", "IN") else Locale("en", "IN")
+
+    private fun updateTtsStatus() {
+        val view = ttsStatusView ?: return
+        val engine = tts
+        if (!ttsReady || engine == null) {
+            view.text = "Phone TTS: initializing or unavailable. No extra voice engine is bundled."
+            return
+        }
+        val engineName = engine.defaultEngine ?: "System default"
+        val locale = selectedTtsLocale()
+        val offlineVoice = engine.voices?.firstOrNull {
+            it.locale.language == locale.language &&
+                (it.locale.country.isEmpty() || it.locale.country == locale.country) &&
+                !it.isNetworkConnectionRequired
+        }
+        view.text = if (offlineVoice != null) {
+            "Phone TTS: $engineName • ${offlineVoice.locale.displayName} • installed/offline voice available"
+        } else {
+            "Phone TTS: $engineName • no matching offline ${locale.displayName} voice detected. Check TTS settings."
+        }
+    }
+
+    private fun openTtsSettings() {
+        try {
+            startActivity(Intent("com.android.settings.TTS_SETTINGS"))
+        } catch (_: Exception) {
+            try { startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) }
+            catch (_: Exception) { toast("Open Android Settings and search for Text-to-speech output.") }
+        }
+    }
+
     private fun speakText() {
         val engine = tts
         if (!ttsReady || engine == null) {
             toast("Waiting for the phone's installed text-to-speech engine.")
             return
         }
-        val locale = if (language.selectedItemPosition == 1) Locale("hi", "IN") else Locale("en", "IN")
-        if (engine.isLanguageAvailable(locale) < TextToSpeech.LANG_AVAILABLE) {
-            toast("Selected voice is not available in the installed TTS engine. Check phone TTS settings.")
+        val locale = selectedTtsLocale()
+        val voice = engine.voices?.firstOrNull {
+            it.locale.language == locale.language &&
+                (it.locale.country.isEmpty() || it.locale.country == locale.country) &&
+                !it.isNetworkConnectionRequired
+        }
+        if (voice == null) {
+            updateTtsStatus()
+            toast("No matching installed offline voice. Install/download it in the phone's TTS settings; MyAssist will not use an online voice.")
             return
         }
-        engine.language = locale
-        engine.setSpeechRate(1.0f)
         val value = editor.text.toString().trim()
         if (value.isEmpty()) {
             toast("Enter or dictate some text first.")
             return
         }
-        engine.speak(value, TextToSpeech.QUEUE_FLUSH, null, "myassistant-read-aloud")
+        engine.voice = voice
+        engine.setSpeechRate(1.0f)
+        val result = engine.speak(value, TextToSpeech.QUEUE_FLUSH, null, "myassist-read-aloud")
+        if (result == TextToSpeech.ERROR) toast("The installed phone TTS engine could not start playback.")
     }
     private fun cleanText() {
         val cleaned = editor.text.toString().replace(Regex("[ \\t]+"), " ")
