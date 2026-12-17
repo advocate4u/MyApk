@@ -36,6 +36,15 @@ Target: Samsung Galaxy S21 FE, One UI 8 / Android 16. Record OS build, app versi
 - [ ] Review a meeting/reminder instruction, verify its text is prefilled as a title, choose date/time and duration, and complete it in the calendar app.
 - [ ] Set an alarm and verify Android shows its alarm creation UI.
 
+- [ ] On Android 15 / Samsung One UI, verify the status bar does not overlap the header and the four bottom tabs sit above the system navigation/gesture area.
+- [ ] Open Assistant with the keyboard visible; verify the content resizes and the bottom navigation does not cover the text editor or microphone controls.
+- [ ] Deny microphone permission and tap Start dictation; verify permission guidance appears without a crash.
+- [ ] Grant microphone permission with no imported model; verify the Import model prompt appears and no online recognizer is invoked.
+- [ ] Import a valid GGML Whisper model and dictate English, then Hindi; verify recognized text is inserted into the writing field.
+- [ ] Test a build/device where the native speech library cannot load; verify a readable offline-runtime error appears instead of an app crash.
+- [ ] Tap Read aloud immediately after opening Assistant; verify the request waits for TTS initialization.
+- [ ] Test an installed offline English and Hindi TTS voice; verify the selected language is spoken and no network voice is chosen.
+
 ## Dictation and TTS (airplane mode)
 
 - [ ] Import a compatible multilingual GGML model from local storage.
