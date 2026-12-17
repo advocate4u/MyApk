@@ -47,4 +47,13 @@ class LocalCommandRouterTest {
         }
     }
 
+    @Test fun parsesSpokenContactNamesWithoutManualNumbers() {
+        assertEquals("Mom", (LocalCommandRouter.parse("call Mom")?.command as AssistantCommand.OpenDialer).contactName)
+        val sms = LocalCommandRouter.parse("text Rahul saying I am running late")?.command as AssistantCommand.ComposeSms
+        assertEquals("Rahul", sms.contactName)
+        assertEquals("I am running late", sms.message)
+        val hindi = LocalCommandRouter.parse("मुझे पापा को फोन करो")?.command as AssistantCommand.OpenDialer
+        assertEquals("पापा", hindi.contactName)
+    }
+
 }
