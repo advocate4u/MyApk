@@ -31,6 +31,7 @@ class SecretaryActivity : Activity() {
     private var eventTitle: EditText? = null
     private var eventLocation: EditText? = null
     private var eventNotes: EditText? = null
+    private var eventDuration: EditText? = null
     private var eventDateTimeLabel: TextView? = null
     private var selectedStart = Calendar.getInstance().apply { add(Calendar.HOUR_OF_DAY, 1); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
 
@@ -69,6 +70,8 @@ class SecretaryActivity : Activity() {
         eventTitle = field(content, "Meeting / reminder title")
         eventLocation = field(content, "Location (optional)")
         eventNotes = field(content, "Notes (optional)", 3)
+        eventDuration = field(content, "Duration in minutes (5–1440; default 60)")
+        eventDuration?.setText("60")
         content.addView(action("Choose date and time") { chooseEventDateTime() })
         eventDateTimeLabel = TextView(this).apply {
             textSize = 13f
@@ -173,7 +176,12 @@ class SecretaryActivity : Activity() {
             toast("Choose a future date and time for this event.")
             return
         }
-        val end = begin + 60L * 60L * 1000L
+        val durationMinutes = eventDuration?.text?.toString()?.trim()?.toIntOrNull()
+        if (durationMinutes == null || durationMinutes !in 5..1440) {
+            toast("Enter a duration between 5 and 1440 minutes.")
+            return
+        }
+        val end = begin + durationMinutes * 60_000L
         val intent = Intent(Intent.ACTION_INSERT).setData(CalendarContract.Events.CONTENT_URI)
             .putExtra(CalendarContract.Events.TITLE, title)
             .putExtra(CalendarContract.Events.EVENT_LOCATION, eventLocation?.text?.toString().orEmpty())
@@ -185,7 +193,8 @@ class SecretaryActivity : Activity() {
 
     private fun updateEventDateTimeLabel() {
         val formatted = android.text.format.DateFormat.format("EEE, dd MMM yyyy • HH:mm", selectedStart)
-        eventDateTimeLabel?.text = "Selected start: $formatted | Duration: 1 hour (changeable in your calendar app)"
+        val minutes = eventDuration?.text?.toString()?.toIntOrNull()?.takeIf { it in 5..1440 } ?: 60
+        eventDateTimeLabel?.text = "Selected start: $formatted | Duration: $minutes min"
     }
 
     private fun setAlarm() {
