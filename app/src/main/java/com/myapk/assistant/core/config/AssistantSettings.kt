@@ -22,7 +22,9 @@ data class AssistantSettings(
     val performanceMode: PerformanceMode = PerformanceMode.BALANCED,
     val keepScreenAwakeDuringTasks: Boolean = false,
     val pendingEnable: Boolean = false,
-    val edgeEnabled: Boolean = false
+    val edgeEnabled: Boolean = false,
+    val floatingPositionX: Int = 0,
+    val floatingPositionY: Int = 420
 ) {
     init {
         require(floatingOpacity in 10..100)
@@ -79,7 +81,7 @@ data class AssistantSettings(
         }
 
         private fun encode(value: AssistantSettings): String = listOf(
-            "v1",
+            "v2",
             value.floatingEnabled,
             value.floatingOpacity,
             value.floatingSizeDp,
@@ -90,12 +92,31 @@ data class AssistantSettings(
             value.performanceMode.name,
             value.keepScreenAwakeDuringTasks,
             value.pendingEnable,
-            value.edgeEnabled
+            value.edgeEnabled,
+            value.floatingPositionX,
+            value.floatingPositionY
         ).joinToString("|")
 
         private fun decode(value: String): AssistantSettings {
             val fields = value.split("|")
-            require(fields.size == 12 && fields[0] == "v1") { "Unsupported encrypted settings format" }
+            if (fields.size == 12 && fields[0] == "v1") {
+                return AssistantSettings(
+                    floatingEnabled = fields[1].toBooleanStrict(),
+                    floatingOpacity = fields[2].toInt().coerceIn(10, 100),
+                    floatingSizeDp = fields[3].toInt().coerceIn(40, 80),
+                    floatingPanelEnabled = fields[4].toBooleanStrict(),
+                    animationsEnabled = fields[5].toBooleanStrict(),
+                    wakePhraseEnabled = fields[6].toBooleanStrict(),
+                    autoStartAfterReboot = fields[7].toBooleanStrict(),
+                    performanceMode = PerformanceMode.valueOf(fields[8]),
+                    keepScreenAwakeDuringTasks = fields[9].toBooleanStrict(),
+                    pendingEnable = fields[10].toBooleanStrict(),
+                    edgeEnabled = fields[11].toBooleanStrict(),
+                floatingPositionX = fields[12].toInt().coerceAtLeast(0),
+                floatingPositionY = fields[13].toInt().coerceAtLeast(0)
+                )
+            }
+            require(fields.size == 14 && fields[0] == "v2") { "Unsupported encrypted settings format" }
             return AssistantSettings(
                 floatingEnabled = fields[1].toBooleanStrict(),
                 floatingOpacity = fields[2].toInt().coerceIn(10, 100),
