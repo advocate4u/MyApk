@@ -1,9 +1,22 @@
-# MyAssist status — Phase 0 and Phase 1
+# MyAssist status — implementation tracker
 
 **Implementation commit tested:** `a89f2de2ec04de6122e97a943eb75b50c8f41197`  
 **GitHub Actions run:** https://github.com/advocate4u/MyApk/actions/runs/50025108492  
 **CI result:** PASS — merged-manifest network check, unit tests, debug APK build and artifact upload all completed successfully.  
-**Device result:** **Not verified on device** — no physical Samsung Galaxy S21 FE test has been performed.
+**Device result:** **Not verified on device** — no physical Samsung Galaxy S21 FE test has been performed. The latest UI and Knowledge Studio commits are being validated by CI; see the Actions page for current run status.
+
+## UI and Knowledge Studio progress
+
+| Capability | Status | Notes |
+|---|---|---|
+| Four-tab app navigation: Home, Assistant, Knowledge, Settings | Implemented in UI | `MainActivity.buildUi()` |
+| Assistant writing/dictation workspace | Implemented UI; offline speech runtime partial | Uses the imported local Whisper model path; requires device testing |
+| Knowledge document picker for PDF, DOCX, TXT and images | Implemented | Android Storage Access Framework; multi-select |
+| Copy selected documents into app-private storage | Implemented | 100 MB per-file import cap; import results reported |
+| Knowledge document list and delete | Implemented UI | Shows local files and allows explicit deletion |
+| PDF/DOCX/image text extraction, OCR, indexing, embeddings, RAG and page citations | Missing | UI accurately identifies these as not yet connected |
+| Full AI chat and source-grounded drafting | Missing | Requires offline LLM runtime and retrieval pipeline |
+| Full visual design polish, adaptive layouts and accessibility audit | Partial | Basic native views; device QA still required |
 
 ## Implemented
 
