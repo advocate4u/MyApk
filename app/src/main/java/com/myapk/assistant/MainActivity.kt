@@ -43,6 +43,31 @@ class MainActivity : Activity() {
         if (intent?.action == Intent.ACTION_PROCESS_TEXT) {
             editor.setText(intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString().orEmpty())
         }
+        handleQuickAction(intent)
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleQuickAction(intent)
+    }
+
+    private fun handleQuickAction(source: Intent?) {
+        when (source?.getStringExtra(EdgeHandleService.EXTRA_QUICK_ACTION)) {
+            EdgeHandleService.ACTION_DICTATE -> {
+                editor.requestFocus()
+                editor.post { startDictation() }
+            }
+            EdgeHandleService.ACTION_CLIPBOARD -> {
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                val clip = clipboard.primaryClip
+                if (clip != null && clip.itemCount > 0) {
+                    editor.setText(clip.getItemAt(0).coerceToText(this))
+                    editor.setSelection(editor.text.length)
+                    toast("Clipboard text loaded. Review before sharing.")
+                } else toast("Clipboard is empty.")
+            }
+        }
     }
 
     private fun buildUi() {
