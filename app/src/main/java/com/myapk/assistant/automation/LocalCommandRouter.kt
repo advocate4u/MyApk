@@ -1,0 +1,79 @@
+package com.myapk.assistant.automation
+
+/**
+ * Deterministic, offline command classification. This class never executes Android actions.
+ * The caller must show the parsed proposal and route it through ActionDispatcher before
+ * handing control to an Android system app. Unknown or ambiguous speech is rejected.
+ */
+sealed interface AssistantCommand {
+    data class OpenDialer(val phoneNumber: String?) : AssistantCommand
+    data class ComposeSms(val phoneNumber: String?, val message: String?) : AssistantCommand
+    data object OpenCalendar : AssistantCommand
+    data object OpenSecretary : AssistantCommand
+    data class SetAlarm(val hour: Int, val minute: Int, val label: String?) : AssistantCommand
+    data object OpenWifiSettings : AssistantCommand
+    data object OpenBluetoothSettings : AssistantCommand
+    data object OpenInternetSettings : AssistantCommand
+}
+
+enum class CommandRisk { REVERSIBLE, SENSITIVE }
+
+data class ParsedAssistantCommand(
+    val command: AssistantCommand,
+    val risk: CommandRisk,
+    val requiresUserReview: Boolean = true
+)
+
+object LocalCommandRouter {
+    private val phonePattern = Regex("""(?<!\w)(?:\+?\d[\d -]{7,}\d)(?!\w)""")
+    private val alarmPattern = Regex("""(?:alarm|wake me|अलार्म|जगा(?:ना| देना)?)\s*(?:at|for|को|बजे)?\s*(\d{1,2}):(\d{2})""", RegexOption.IGNORE_CASE)
+
+    fun parse(input: String): ParsedAssistantCommand? {
+        val raw = input.trim()
+        if (raw.isEmpty() || raw.length > 1000) return null
+        val text = raw.lowercase(java.util.Locale.ROOT)
+        val number = phonePattern.find(raw)?.value?.replace(" ", "")?.replace("-", "")
+
+        if (text.matches(Regex(""".*\b(open|show|launch)\s+(calendar|कैलेंडर)\b.*""")) ||
+            text.contains("कैलेंडर खोल")) {
+            return ParsedAssistantCommand(AssistantCommand.OpenCalendar, CommandRisk.REVERSIBLE)
+        }
+        if (text.contains("secretary") || text.contains("सेक्रेटरी") || text.contains("personal assistant")) {
+            return ParsedAssistantCommand(AssistantCommand.OpenSecretary, CommandRisk.REVERSIBLE)
+        }
+        if (text.contains("bluetooth") || text.contains("ब्लूटूथ")) {
+            return ParsedAssistantCommand(AssistantCommand.OpenBluetoothSettings, CommandRisk.REVERSIBLE)
+        }
+        if (text.contains("wi-fi") || text.contains("wifi") || text.contains("वाईफाई")) {
+            return ParsedAssistantCommand(AssistantCommand.OpenWifiSettings, CommandRisk.REVERSIBLE)
+        }
+        if (text.contains("mobile data") || text.contains("internet settings") || text.contains("मोबाइल डेटा")) {
+            return ParsedAssistantCommand(AssistantCommand.OpenInternetSettings, CommandRisk.REVERSIBLE)
+        }
+
+        alarmPattern.find(raw)?.let { match ->
+            val hour = match.groupValues[1].toIntOrNull() ?: return null
+            val minute = match.groupValues[2].toIntOrNull() ?: return null
+            if (hour !in 0..23 || minute !in 0..59) return null
+            return ParsedAssistantCommand(
+                AssistantCommand.SetAlarm(hour, minute, null),
+                CommandRisk.SENSITIVE
+            )
+        }
+
+        if (text.contains("sms") || text.contains("text message") || text.contains("message") ||
+            text.contains("संदेश") || text.contains("मैसेज")) {
+            val message = Regex("""(?i)(?:saying|message|मैसेज)\s*[:,-]?\s*(.+)$""")
+                .find(raw)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
+            return ParsedAssistantCommand(
+                AssistantCommand.ComposeSms(number, message),
+                CommandRisk.SENSITIVE
+            )
+        }
+        if (text.contains("call ") || text.startsWith("dial ") || text.contains("कॉल करो") ||
+            text.contains("फोन करो")) {
+            return ParsedAssistantCommand(AssistantCommand.OpenDialer(number), CommandRisk.SENSITIVE)
+        }
+        return null
+    }
+}
