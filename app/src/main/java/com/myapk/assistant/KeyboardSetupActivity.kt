@@ -124,6 +124,10 @@ class KeyboardSetupActivity : Activity() {
     }
 
     private fun isServiceEnabled(): Boolean {
+        val accessibilityGloballyEnabled = Settings.Secure.getInt(
+            contentResolver, Settings.Secure.ACCESSIBILITY_ENABLED, 0
+        ) == 1
+        if (!accessibilityGloballyEnabled) return false
         val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
             ?: return false
         val expected = ComponentName(this, KeyboardVisibilityService::class.java)
