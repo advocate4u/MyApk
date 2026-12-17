@@ -20,8 +20,8 @@ object SecretaryInstructionParser {
     fun parse(input: String): ParsedSecretaryInstruction {
         var title = input.trim()
         var dayOffset: Int? = null
-        if (Regex("""(?i)\b(tomorrow|कल)\b""").containsMatchIn(title)) dayOffset = 1
-        else if (Regex("""(?i)\b(today|आज)\b""").containsMatchIn(title)) dayOffset = 0
+        if (Regex("""(?i)(?<![\\p{L}\\p{N}])(tomorrow|कल)(?![\\p{L}\\p{N}])""").containsMatchIn(title)) dayOffset = 1
+        else if (Regex("""(?i)(?<![\\p{L}\\p{N}])(today|आज)(?![\\p{L}\\p{N}])""").containsMatchIn(title)) dayOffset = 0
 
         var hour: Int? = null
         var minute: Int? = null
@@ -67,7 +67,7 @@ object SecretaryInstructionParser {
             }
         }
 
-        title = title.replace(Regex("""(?i)\b(tomorrow|today|कल|आज)\b"""), " ")
+        title = title.replace(Regex("""(?i)(?<![\\p{L}\\p{N}])(tomorrow|today|कल|आज)(?![\\p{L}\\p{N}])"""), " ")
         title = title.replace(
             Regex("""(?i)^\s*(please\s+)?(remind\s+me\s+to|remind\s+me|set\s+(?:a\s+)?reminder\s+(?:to|for)?|create\s+(?:a\s+)?reminder\s+(?:to|for)?|schedule\s+(?:a\s+)?meeting(?:\s+with)?|create\s+(?:a\s+)?meeting(?:\s+with)?)\s*"""),
             ""
