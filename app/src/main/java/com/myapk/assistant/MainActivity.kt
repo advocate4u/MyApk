@@ -25,6 +25,7 @@ import java.util.Locale
 import java.io.File
 import com.myapk.assistant.core.config.AssistantSettings
 import com.myapk.assistant.security.SecurityStore
+import com.myapk.assistant.knowledge.KnowledgeTextCache
 import com.myapk.assistant.speech.OfflineAudioRecorder
 import com.myapk.assistant.speech.SpeechModelStore
 import com.myapk.assistant.speech.WhisperNative
@@ -39,6 +40,8 @@ class MainActivity : Activity() {
     private val speechExecutor = Executors.newSingleThreadExecutor()
     // Document OCR/import work must not queue behind time-sensitive microphone recording.
     private val knowledgeExecutor = Executors.newSingleThreadExecutor()
+    // Plaintext extraction is cached in bounded process memory only; never persisted.
+    private val knowledgeTextCache = KnowledgeTextCache()
     private val speechModels by lazy { SpeechModelStore(this) }
     private val speechModelRequestCode = 2402
     private val knowledgeRequestCode = 2403
@@ -250,7 +253,7 @@ class MainActivity : Activity() {
                                                 if (isFinishing || isDestroyed) return@runOnUiThread
                                                 when {
                                                     result.isFailure -> toast(result.exceptionOrNull()?.message ?: "Encryption failed; original preserved.")
-                                                    deleted -> { toast("Document encrypted and verified."); buildUi() }
+                                                    deleted -> { knowledgeTextCache.invalidate(file); knowledgeTextCache.invalidate(encrypted); toast("Document encrypted and verified."); buildUi() }
                                                     else -> toast("Encrypted copy verified, but plaintext original could not be deleted. Both copies were kept.")
                                                 }
                                             }
@@ -286,6 +289,7 @@ class MainActivity : Activity() {
                                         runOnUiThread {
                                             if (isFinishing || isDestroyed) return@runOnUiThread
                                             if (result.isSuccess) {
+                                                knowledgeTextCache.invalidate(file)
                                                 toast("Document deleted from this device.")
                                                 buildUi()
                                             } else {
@@ -311,7 +315,7 @@ class MainActivity : Activity() {
     private fun knowledgeDisplayName(file: File): String = file.name.removeSuffix(".enc")
 
     /** Extracts from a temporary decrypted cache copy; plaintext is deleted immediately afterward. */
-    private fun extractKnowledgeText(file: File): String {
+    private fun extractKnowledgeText(file: File): String = knowledgeTextCache.getOrLoad(file) {
         val extractor: (File) -> String = { plainFile ->
             val name = plainFile.name.lowercase()
             if (name.endsWith(".pdf") || name.endsWith(".png") || name.endsWith(".jpg") ||
@@ -321,7 +325,7 @@ class MainActivity : Activity() {
                 com.myapk.assistant.knowledge.DocumentTextExtractor.extract(plainFile)
             }
         }
-        return if (file.name.endsWith(".enc")) {
+        if (file.name.endsWith(".enc")) {
             com.myapk.assistant.knowledge.KnowledgeDocumentStore(this).withDecryptedFile(file, extractor)
         } else {
             // Backward compatibility for documents imported by older pre-encryption builds.
@@ -815,6 +819,7 @@ class MainActivity : Activity() {
         offlineRecorder?.stop()
         speechExecutor.shutdownNow()
         knowledgeExecutor.shutdownNow()
+        knowledgeTextCache.clear()
         recognizer?.destroy()
         recognizer = null
         tts?.stop()

@@ -1,31 +1,54 @@
 # MyAssist
 
-A standalone Android companion assistant for Hindi and English text tasks. Package: `com.myapk.assistant`.
+MyAssist is a standalone Android companion assistant for Hindi and English text tasks. Package: `com.myapk.assistant`.
 
-## Current features
-- Hindi (hi-IN) and English (en-IN) speech dictation through Android's configured speech-recognition service. Offline recognition depends on the provider and installed language model; this version does not yet bundle a dedicated offline speech model.
-- Read-aloud / text-to-speech through the phone's installed default Android TTS engine. Offline playback depends on an installed offline voice.
-- Editable text area, basic whitespace cleanup, basic Roman-Hindi word conversion, copy and share.
-- Android text-selection integration through `ACTION_PROCESS_TEXT` where supported.
-- Edge-style floating handle: user enables it from the app, grants Android's "Display over other apps" permission, and can tap or drag the handle while using other apps.
-- Ongoing foreground notification while the floating handle service is enabled; the handle can be disabled from the app.
-- Opt-in restoration after device reboot where Android permits the foreground service start. Android battery/background policies can still stop the service.
+## Implemented in this repository
 
-## Build
-GitHub Actions builds a debug APK on pushes to `main`. Download the `MyAssist-debug` artifact from the Actions run.
+- Home, Assistant, Knowledge Studio and Settings screens.
+- User-enabled floating assistant handle with drag/size/opacity settings and keyboard-visibility integration. The handle is designed to appear when the on-screen keyboard is detected; OEM behavior must be verified on a physical device.
+- Offline dictation through whisper.cpp. The user must import a compatible multilingual GGML model; no speech model is bundled or downloaded.
+- Read-aloud through the phone's selected Android TTS engine. Offline speech requires an installed voice that does not require a network connection.
+- Text cleanup, basic Roman-Hindi conversion, copy/share and Android `ACTION_PROCESS_TEXT` integration.
+- Preview-and-confirm cursor insertion through the enabled accessibility service. It uses the clipboard, replaces its current contents, and requires the user to confirm before insertion.
+- Private Knowledge Studio import for PDF, DOCX, XLSX, TXT and common image files. New document imports are encrypted at rest with Android Keystore AES-GCM. Older plaintext imports remain readable and can be explicitly migrated.
+- On-device PDF/image OCR using bundled Devanagari/Latin recognition, with bounded page, image and output sizes.
+- Local lexical search with source filename and PDF page references. Extracted text is cached only in process memory with entry/size bounds; plaintext extraction is not persisted to disk.
+- English/Hindi RTI application template builder with optional locally retrieved source excerpts. This is deterministic formatting and lexical retrieval, not an LLM, model training or legal advice.
+- Security action-risk checks and offline APK permission auditing.
 
-## Samsung Galaxy S21 FE
-The floating handle uses Android's overlay permission and foreground-service APIs. It is a separate companion app, not a Samsung Keyboard plugin or a replacement for Samsung Edge Panels. Samsung/Android may restrict overlays or background services depending on settings and power management. Physical-device testing is still required.
+## Offline and privacy guarantees
 
-## Planned next milestones
-1. Test overlay positioning, tap, drag, reboot restoration and battery behavior on the Galaxy S21 FE.
-2. Add a truly local Hindi/English speech-recognition engine and verify airplane-mode dictation.
-3. Add a compact assistant panel and contextual text actions.
-4. Add phone-management integrations incrementally using Android-supported APIs, explicit permissions and confirmation for sensitive actions.
+- The merged APK is checked by CI to ensure it does not request `android.permission.INTERNET`.
+- Documents are processed locally. Newly imported Knowledge Studio files are encrypted at rest. Legacy plaintext files are identified in the UI until the user explicitly encrypts them.
+- The Whisper model is user-imported and remains on-device. Dictation does not fall back to Android's online speech-recognition service.
+- The app uses the system-selected TTS engine and reports whether a suitable offline voice is available.
+- Cursor insertion does not inspect typed field contents. After explicit confirmation it uses Android accessibility paste; this replaces the current clipboard.
+- OCR and extracted text are bounded. The process-local extraction cache is cleared when the app process exits and is not written to disk.
 
-## Privacy and permissions
-- Microphone permission is requested when dictation is started.
-- Display-over-other-apps permission is requested only when the user enables the floating handle.
-- Foreground service is used to keep the user-enabled handle available.
-- Boot receiver restores only a previously enabled handle.
-- No app-owned cloud AI API or text upload is configured in this version.
+## Build and APK audit
+
+GitHub Actions builds a debug APK on pushes to `main`. Download the `MyAssistant-debug` artifact from the successful Actions run. CI runs manifest policy checks, Android lint, unit tests, the native/Gradle build and a pre-install APK audit.
+
+The APK audit verifies package ID, version metadata, absence of INTERNET permission and APK signature integrity. **It does not prove that the APK can update an already-installed copy.** Before installing over an existing MyAssist installation, compare the signing-certificate SHA-256 digest in the audit report with the installed app's certificate. A certificate mismatch prevents an in-place update. Do not uninstall the existing app to work around a mismatch unless its local data has been backed up and the user explicitly accepts data loss.
+
+## Required physical-device acceptance
+
+CI cannot verify Samsung One UI behavior. Follow [the device acceptance checklist](docs/DEVICE-ACCEPTANCE.md) on the target phone. Overlay behavior, accessibility paste, clipboard replacement, reboot restoration, microphone recording, offline Hindi/English transcription, offline TTS and encrypted-document migration all require physical testing.
+
+## Known limitations
+
+- No full local LLM is integrated. RTI drafting uses a fixed template and lexical source retrieval.
+- Wake-word activation is not implemented/verified.
+- Offline dictation requires the user to import a compatible model; recognition quality and memory use depend on that model and device.
+- Keyboard detection, floating-window behavior and cursor insertion require Android settings and physical-device verification.
+- Audit/security primitives are not a substitute for a full independent security review.
+- The current RTI retrieval pass is intentionally bounded to a small set of recent documents; it is not a complete legal research engine.
+
+## Android target
+
+- Application ID: `com.myapk.assistant`
+- Minimum SDK: 29
+- Target/compile SDK: 35
+- Java/Kotlin target: 17
+- Native ABI: arm64-v8a
+
