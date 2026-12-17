@@ -87,81 +87,32 @@ class MainActivity : Activity() {
     }
 
     private fun buildUi() {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(22, 28, 22, 20)
-            setBackgroundColor(Color.rgb(247, 248, 250))
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(22, 28, 22, 16); setBackgroundColor(Color.rgb(246,248,251)) }
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val scroll = ScrollView(this).apply { addView(content) }
+        fun show(tab: String) {
+            content.removeAllViews()
+            content.addView(TextView(this).apply { text = "MyAssist"; textSize = 26f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.rgb(25,45,75)) })
+            when (tab) {
+                "Home" -> { content.addView(TextView(this).apply { text = "Your private Hindi-English assistant"; textSize = 17f; setPadding(0,12,0,18) }); content.addView(button("Start writing or dictate") { show("Assistant") }); content.addView(button("Open Knowledge Studio") { show("Knowledge") }); content.addView(button("Enable floating assistant") { enableEdgeHandle() }) }
+                "Assistant" -> {
+                    language = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, languages.map { it.first }) }
+                    content.addView(language)
+                    editor = EditText(this).apply { hint = "Speak or type here…"; gravity = Gravity.TOP or Gravity.START; minLines = 8; textSize = 17f; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE; setPadding(14,14,14,14); setBackgroundColor(Color.WHITE) }
+                    content.addView(editor, LinearLayout.LayoutParams(-1,0,1f))
+                    content.addView(button("Dictate offline") { startDictation() }); content.addView(button("Stop") { stopDictation() }); content.addView(button("Clean text") { cleanText() }); content.addView(button("Roman Hindi to हिन्दी") { transliterate() }); content.addView(button("Read aloud") { speakText() }); content.addView(button("Copy") { copyText() }); content.addView(button(if (intent?.action == Intent.ACTION_PROCESS_TEXT) "Apply to field" else "Share") { if (intent?.action == Intent.ACTION_PROCESS_TEXT) applyToField() else shareText() }); content.addView(button("Import offline speech model") { chooseSpeechModel() })
+                }
+                "Knowledge" -> { content.addView(TextView(this).apply { text = "Knowledge Studio"; textSize = 21f; setPadding(0,12,0,8) }); content.addView(TextView(this).apply { text = "Add Acts, rules, judgments, RTI references and your own documents. Files remain on this device.\n\nDocument indexing, page-cited answers and source-based drafting are not connected yet."; textSize = 14f }); content.addView(button("Add PDF / DOCX / TXT / image") { chooseKnowledgeDocuments() }) }
+                else -> { content.addView(button("Floating assistant & performance settings") { showAssistantSettings() }); content.addView(button("Enable floating A button") { enableEdgeHandle() }); content.addView(button("Disable floating A button") { disableEdgeHandle() }); content.addView(button("Import offline speech model") { chooseSpeechModel() }); content.addView(TextView(this).apply { text = "Local-first privacy. Microphone and overlay permissions are requested only when needed."; setPadding(0,12,0,0) }) }
+            }
         }
-        val title = TextView(this).apply {
-            text = "MyAssist"
-            textSize = 26f
-            setTextColor(Color.rgb(25, 45, 75))
-            typeface = Typeface.DEFAULT_BOLD
-        }
-        root.addView(title)
-        root.addView(TextView(this).apply {
-            text = "A simpler way to use your phone • सरल तकनीकी सहायता"
-            textSize = 14f
-            setTextColor(Color.DKGRAY)
-            setPadding(0, 5, 0, 10)
-        })
-        root.addView(button("⚙ Settings & accessibility") { showAssistantSettings() }.apply {
-            contentDescription = "Open MyAssist settings, floating assistant and performance options"
-        }, LinearLayout.LayoutParams(-1, 50).apply { bottomMargin = 8 })
-        root.addView(button("Import offline speech model") { chooseSpeechModel() }, LinearLayout.LayoutParams(-1, 48))
-        root.addView(TextView(this).apply {
-            text = "YOUR ASSISTANT TOOLS"
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.rgb(70, 90, 115))
-            setPadding(0, 8, 0, 4)
-        })
-        root.addView(TextView(this).apply {
-            text = "Voice & writing are available now. Document knowledge, reminders and phone actions will be added in later releases."
-            textSize = 12f
-            setTextColor(Color.DKGRAY)
-            setPadding(0, 0, 0, 8)
-        })
-        language = Spinner(this)
-        language.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, languages.map { it.first })
-        root.addView(language)
-        val edgeButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        edgeButtons.addView(button("Enable Edge handle") { enableEdgeHandle() }, weight())
-        edgeButtons.addView(button("Disable") { disableEdgeHandle() }, weight())
-        root.addView(edgeButtons)
-        root.addView(TextView(this).apply { text = "Keep MyAssist one tap away over other apps. Android will show an ongoing notification while enabled."; textSize = 12f; setTextColor(Color.DKGRAY) })
-        editor = EditText(this).apply {
-            hint = "Speak or type here…"
-            gravity = Gravity.TOP or Gravity.START
-            minLines = 8
-            maxLines = 16
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-            textSize = 17f
-            setPadding(14, 14, 14, 14)
-            setBackgroundColor(Color.WHITE)
-        }
-        root.addView(editor, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = 14; bottomMargin = 12 })
-        val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        row1.addView(button("🎙 Dictate") { startDictation() }, weight())
-        row1.addView(button("Stop") { stopDictation() }, weight())
-        root.addView(row1)
-        val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        row2.addView(button("Clean text") { cleanText() }, weight())
-        row2.addView(button("Roman Hindi → हिन्दी") { transliterate() }, weight())
-        val rowSpeak = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        rowSpeak.addView(button("🔊 Read aloud") { speakText() }, weight())
-        rowSpeak.addView(button("Stop voice") { tts?.stop() }, weight())
-        root.addView(rowSpeak)
-        root.addView(row2)
-        val row3 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        row3.addView(button("Copy") { copyText() }, weight())
-        row3.addView(button(if (intent?.action == Intent.ACTION_PROCESS_TEXT) "Apply to field" else "Share") {
-            if (intent?.action == Intent.ACTION_PROCESS_TEXT) applyToField() else shareText()
-        }, weight())
-        root.addView(row3)
-        setContentView(root)
+        root.addView(scroll, LinearLayout.LayoutParams(-1,0,1f))
+        val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        listOf("Home","Assistant","Knowledge","Settings").forEach { tab -> nav.addView(button(tab) { show(tab) }, LinearLayout.LayoutParams(0,54,1f)) }
+        root.addView(nav); setContentView(root)
+        show(if (intent?.action == Intent.ACTION_PROCESS_TEXT || intent?.getStringExtra(EdgeHandleService.EXTRA_QUICK_ACTION) != null) "Assistant" else "Home")
     }
-
+    private fun chooseKnowledgeDocuments() { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "*/*"; putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/pdf","application/vnd.openxmlformats-officedocument.wordprocessingml.document","text/plain","image/*")); putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true); addCategory(Intent.CATEGORY_OPENABLE) },2403) }
 
     private fun loadSettingsOrPrompt(): AssistantSettings? = try {
         AssistantSettings.load(this)
