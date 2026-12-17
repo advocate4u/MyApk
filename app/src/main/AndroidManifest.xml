@@ -20,6 +20,7 @@
         android:label="MyAssist"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:supportsRtl="true">
+        <activity android:name=".KeyboardSetupActivity" android:exported="false" android:label="Keyboard detection setup" />
         <activity android:name=".PhoneControlActivity" android:exported="false" android:label="Phone Control Center" />
         <activity
             android:name=".MainActivity"
@@ -47,7 +48,7 @@
             android:name=".KeyboardVisibilityService"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="true"
-            android:label="MyAssist keyboard visibility">
+            android:label="MyAssist">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
             </intent-filter>
