@@ -51,7 +51,7 @@ class MainActivity : Activity() {
             setBackgroundColor(Color.rgb(247, 248, 250))
         }
         val title = TextView(this).apply {
-            text = "My Assistant"
+            text = "MyAssist"
             textSize = 26f
             setTextColor(Color.rgb(25, 45, 75))
             typeface = Typeface.DEFAULT_BOLD
@@ -70,7 +70,7 @@ class MainActivity : Activity() {
         edgeButtons.addView(button("Enable Edge handle") { enableEdgeHandle() }, weight())
         edgeButtons.addView(button("Disable") { disableEdgeHandle() }, weight())
         root.addView(edgeButtons)
-        root.addView(TextView(this).apply { text = "Keep My Assistant one tap away over other apps. Android will show an ongoing notification while enabled."; textSize = 12f; setTextColor(Color.DKGRAY) })
+        root.addView(TextView(this).apply { text = "Keep MyAssist one tap away over other apps. Android will show an ongoing notification while enabled."; textSize = 12f; setTextColor(Color.DKGRAY) })
         editor = EditText(this).apply {
             hint = "Speak or type here…"
             gravity = Gravity.TOP or Gravity.START
