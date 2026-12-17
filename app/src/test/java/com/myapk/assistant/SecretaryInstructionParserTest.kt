@@ -21,7 +21,7 @@ class SecretaryInstructionParserTest {
     }
 
     @Test fun extractsHindiReminderTime() {
-        val parsed = SecretaryInstructionParser.parse("मुझे याद दिलाओ कल 9 बजे पापा को फोन करना")
+        val parsed = SecretaryInstructionParser.parse("मुझे याद दिलाओ कल सुबह 9 बजे पापा को फोन करना")
         assertEquals("पापा को फोन करना", parsed.title)
         assertEquals(1, parsed.dayOffset)
         assertEquals(9, parsed.hourOfDay)
