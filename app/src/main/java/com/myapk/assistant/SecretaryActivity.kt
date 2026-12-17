@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.CalendarContract
 import android.view.Gravity
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
@@ -34,7 +35,10 @@ class SecretaryActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xfff6f8fb.toInt()) }
+        window.statusBarColor = MyAssistDesign.PAGE
+        window.navigationBarColor = MyAssistDesign.PAGE
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(16, 12, 16, 10); setBackgroundColor(MyAssistDesign.PAGE) }
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(20, 20, 20, 18) }
         val scroll = ScrollView(this).apply { addView(content) }
         content.addView(TextView(this).apply { text = "Personal secretary"; textSize = 25f; setTextColor(ink); setTypeface(null, android.graphics.Typeface.BOLD) })
@@ -92,12 +96,21 @@ class SecretaryActivity : Activity() {
             hint = hintText; textSize = 15f; minLines = lines; maxLines = if (lines == 1) 2 else 5
             setPadding(12, 8, 12, 8); setBackgroundColor(android.graphics.Color.WHITE)
         }
-        parent.addView(edit)
+        edit.background = MyAssistDesign.fieldBackground(this)
+        edit.setTextColor(ink)
+        edit.setHintTextColor(0xff8996a8.toInt())
+        parent.addView(edit, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 5; bottomMargin = 7 })
         return edit
     }
 
     private fun action(label: String, run: () -> Unit): Button = Button(this).apply {
-        text = label; isAllCaps = false; textSize = 14f; setOnClickListener { run() }
+        text = label; isAllCaps = false; textSize = 14f
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        setTextColor(0xff1f446f.toInt())
+        background = MyAssistDesign.buttonBackground(this@SecretaryActivity)
+        minHeight = 50; elevation = 1.5f; setPadding(16, 8, 16, 8)
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 4; bottomMargin = 4 }
+        setOnClickListener { run() }
     }
 
     private fun dial() {

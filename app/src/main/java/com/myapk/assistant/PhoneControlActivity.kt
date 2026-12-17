@@ -47,8 +47,11 @@ class PhoneControlActivity : Activity() {
     }
 
     private fun buildDashboard() {
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(bg) }
-        val scrollContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(20, 22, 20, 20) }
+        window.statusBarColor = MyAssistDesign.PAGE
+        window.navigationBarColor = MyAssistDesign.PAGE
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(16, 10, 16, 8); setBackgroundColor(MyAssistDesign.PAGE) }
+        val scrollContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(2, 8, 2, 14) }
         val scroll = ScrollView(this).apply { addView(scrollContent) }
         scrollContent.addView(TextView(this).apply {
             text = "Phone Control Center"
@@ -66,7 +69,7 @@ class PhoneControlActivity : Activity() {
             textSize = 13f
             setTextColor(ink)
             setPadding(14, 12, 14, 12)
-            setBackgroundColor(Color.WHITE)
+            background = MyAssistDesign.cardBackground(this@PhoneControlActivity)
         }
         scrollContent.addView(status)
         section(scrollContent, "Quick instruction")
@@ -75,7 +78,7 @@ class PhoneControlActivity : Activity() {
             textSize = 14f
             setSingleLine(true)
             setPadding(12, 10, 12, 10)
-            setBackgroundColor(Color.WHITE)
+            background = MyAssistDesign.fieldBackground(this@PhoneControlActivity)
         }
         scrollContent.addView(command)
         scrollContent.addView(actionButton("Run instruction") { runQuickInstruction(command?.text?.toString().orEmpty()) })
@@ -165,8 +168,8 @@ class PhoneControlActivity : Activity() {
     private fun card(parent: LinearLayout, title: String, description: String, vararg actions: Pair<String, () -> Unit>) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(14, 12, 14, 12)
-            setBackgroundColor(Color.WHITE)
+            setPadding(16, 14, 16, 14)
+            background = MyAssistDesign.cardBackground(this@PhoneControlActivity)
         }
         box.addView(TextView(this).apply { text = title; textSize = 16f; typeface = Typeface.DEFAULT_BOLD; setTextColor(ink) })
         box.addView(TextView(this).apply { text = description; textSize = 12f; setTextColor(muted); setPadding(0, 4, 0, 8) })
@@ -181,6 +184,10 @@ class PhoneControlActivity : Activity() {
             text = label
             isAllCaps = false
             textSize = 13f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ink)
+            background = MyAssistDesign.buttonBackground(this@PhoneControlActivity)
+            minHeight = 48
             setOnClickListener { action() }
         }
 
