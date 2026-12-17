@@ -178,7 +178,7 @@ class MainActivity : Activity() {
                     if (docs.isEmpty()) content.addView(TextView(this).apply { text = "No documents yet. Add an Act, rule, judgment, RTI reference or personal document."; textSize = 13f; setPadding(0,8,0,8) })
                     docs.forEach { file ->
                         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-                        val details = TextView(this).apply { text = knowledgeDisplayName(file) + "\\n" + String.format(Locale.ROOT, "%.1f MB encrypted", file.length() / 1048576.0); textSize = 13f; setPadding(4,10,4,10) }
+                        val details = TextView(this).apply { text = knowledgeDisplayName(file) + "\\n" + String.format(Locale.ROOT, "%.1f MB", file.length() / 1048576.0) + if (file.name.endsWith(".enc")) " • encrypted" else " • legacy plaintext"; textSize = 13f; setPadding(4,10,4,10) }
                         row.addView(details, LinearLayout.LayoutParams(0,-2,1f))
                         row.addView(button("Preview / OCR") {
                             toast("Processing locally on this phone…")
