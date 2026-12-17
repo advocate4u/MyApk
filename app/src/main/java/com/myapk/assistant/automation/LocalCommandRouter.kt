@@ -10,7 +10,7 @@ sealed interface AssistantCommand {
     data class ComposeSms(val phoneNumber: String?, val message: String?) : AssistantCommand
     data object OpenCalendar : AssistantCommand
     data object OpenSecretary : AssistantCommand
-    data object OpenPhoneControl : AssistantCommand
+    data class OpenPhoneControl(val instruction: String) : AssistantCommand
     data class SetAlarm(val hour: Int, val minute: Int, val label: String?) : AssistantCommand
     data object OpenWifiSettings : AssistantCommand
     data object OpenBluetoothSettings : AssistantCommand
@@ -43,10 +43,15 @@ object LocalCommandRouter {
             text.contains("torch") || text.contains("flashlight") || text.contains("hotspot") ||
             text.contains("airplane mode") || text.contains("brightness") || text.contains("volume") ||
             text.contains("location settings") || text.contains("do not disturb") ||
-            text.contains("battery saver") || text.contains("पेयर") || text.contains("डिवाइस जोड़") ||
-            text.contains("टॉर्च") || text.contains("फ्लैशलाइट") || text.contains("हॉटस्पॉट") ||
-            text.contains("ब्राइटनेस") || text.contains("वॉल्यूम")) {
-            return ParsedAssistantCommand(AssistantCommand.OpenPhoneControl, CommandRisk.REVERSIBLE)
+            text.contains("battery saver") || text.contains("bluetooth") || text.contains("wi-fi") ||
+            text.contains("wifi") || text.contains("mobile data") || text.contains("internet settings") ||
+            text.contains("पेयर") || text.contains("डिवाइस जोड़") || text.contains("टॉर्च") ||
+            text.contains("फ्लैशलाइट") || text.contains("हॉटस्पॉट") || text.contains("ब्राइटनेस") ||
+            text.contains("वॉल्यूम") || text.contains("ब्लूटूथ") || text.contains("वाईफाई") ||
+            text.contains("वाई फाई") || text.contains("मोबाइल डेटा") || text.contains("डेटा चालू") ||
+            text.contains("डेटा बंद") || text.contains("एयरप्लेन") || text.contains("लोकेशन") ||
+            text.contains("बैटरी सेवर") || text.contains("परेशान न करें")) {
+            return ParsedAssistantCommand(AssistantCommand.OpenPhoneControl(raw), CommandRisk.REVERSIBLE)
         }
         if (text.contains("secretary") || text.contains("सेक्रेटरी") || text.contains("personal assistant") ||
             text.contains("schedule meeting") || text.contains("create meeting") ||
