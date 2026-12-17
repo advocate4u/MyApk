@@ -22,7 +22,7 @@ import com.myapk.assistant.core.config.AssistantSettings
 class EdgeHandleService : Service() {
     private var windowManager: WindowManager? = null
     private var handle: TextView? = null
-    private var panel: LinearLayout? = null
+    private var panel: android.view.View? = null
     private var handleParams: WindowManager.LayoutParams? = null
     private var panelParams: WindowManager.LayoutParams? = null
     private var startX = 0
@@ -235,9 +235,15 @@ class EdgeHandleService : Service() {
             android.view.View.MeasureSpec.makeMeasureSpec(dp(268), android.view.View.MeasureSpec.AT_MOST),
             android.view.View.MeasureSpec.makeMeasureSpec(resources.displayMetrics.heightPixels, android.view.View.MeasureSpec.AT_MOST)
         )
-        val panelHeight = card.measuredHeight
+        val maxPanelHeight = (resources.displayMetrics.heightPixels * 0.72f).toInt().coerceAtLeast(dp(180))
+        val panelHeight = card.measuredHeight.coerceAtMost(maxPanelHeight)
+        val scrollPanel = android.widget.ScrollView(this).apply {
+            isFillViewport = false
+            clipToPadding = false
+            addView(card, android.widget.ScrollView.LayoutParams(-1, -2))
+        }
         val params = WindowManager.LayoutParams(
-            dp(268), WindowManager.LayoutParams.WRAP_CONTENT,
+            dp(268), panelHeight,
             if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
@@ -249,8 +255,8 @@ class EdgeHandleService : Service() {
             )
         }
         try {
-            windowManager?.addView(card, params)
-            panel = card
+            windowManager?.addView(scrollPanel, params)
+            panel = scrollPanel
             panelParams = params
         } catch (_: Exception) {
             panel = null
