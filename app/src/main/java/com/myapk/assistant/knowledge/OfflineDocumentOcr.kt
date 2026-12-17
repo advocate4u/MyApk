@@ -3,12 +3,10 @@ package com.myapk.assistant.knowledge
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Matrix
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
@@ -62,7 +60,7 @@ object OfflineDocumentOcr {
                             Bitmap.Config.ARGB_8888
                         )
                         try {
-                            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_OCR)
+                            page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                             val text = recognize(bitmap)
                             if (text.isNotBlank()) {
                                 output.append("\n\n--- Page ").append(index + 1).append(" ---\n")
