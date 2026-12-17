@@ -256,7 +256,43 @@ class MainActivity : Activity() {
                                     }.show()
                             })
                         }
-                        row.addView(button("Delete") { android.app.AlertDialog.Builder(this@MainActivity).setTitle("Delete local document?").setMessage(file.name).setNegativeButton("Cancel",null).setPositiveButton("Delete") { _, _ -> if (file.delete()) { toast("Document deleted from this device."); buildUi() } else toast("Could not delete document.") }.show() })
+                        row.addView(button("Delete") {
+                            android.app.AlertDialog.Builder(this@MainActivity)
+                                .setTitle("Delete local document?")
+                                .setMessage(file.name)
+                                .setNegativeButton("Cancel", null)
+                                .setPositiveButton("Delete") { _, _ ->
+                                    toast("Deleting document locally…")
+                                    speechExecutor.execute {
+                                        val result = runCatching {
+                                            com.myapk.assistant.security.SecurityStore(applicationContext).use { security ->
+                                                val dispatch = security.actionDispatcher.dispatch(
+                                                    com.myapk.assistant.security.ProposedAction(
+                                                        "DELETE_KNOWLEDGE_DOCUMENT",
+                                                        com.myapk.assistant.security.InstructionOrigin.USER
+                                                    ),
+                                                    com.myapk.assistant.security.ActionRisk.DESTRUCTIVE,
+                                                    userConfirmed = true
+                                                ) {
+                                                    check(file.delete()) { "Could not delete document." }
+                                                }
+                                                check(dispatch == com.myapk.assistant.security.ActionDispatchResult.EXECUTED) {
+                                                    "Security policy blocked document deletion."
+                                                }
+                                            }
+                                        }
+                                        runOnUiThread {
+                                            if (isFinishing || isDestroyed) return@runOnUiThread
+                                            if (result.isSuccess) {
+                                                toast("Document deleted from this device.")
+                                                buildUi()
+                                            } else {
+                                                toast(result.exceptionOrNull()?.message ?: "Could not delete document.")
+                                            }
+                                        }
+                                    }
+                                }.show()
+                        })
                         content.addView(row)
                     }
                     content.addView(TextView(this).apply { text = "Search returns locally extracted source passages with page references. It does not generate legal advice; verify the original document before relying on it."; textSize = 12f; setTextColor(Color.DKGRAY); setPadding(0,14,0,8) })
