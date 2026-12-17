@@ -23,6 +23,7 @@ android {
  kotlinOptions { jvmTarget = "17" }
 }
 dependencies {
+ implementation("androidx.core:core-ktx:1.15.0")
  implementation("androidx.datastore:datastore-preferences:1.1.7")
  implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
  implementation("net.zetetic:sqlcipher-android:4.6.1")
