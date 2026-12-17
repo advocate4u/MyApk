@@ -169,19 +169,39 @@ class MainActivity : Activity() {
                     content.addView(button("Keyboard detection setup") { startActivity(Intent(this@MainActivity, KeyboardSetupActivity::class.java)) })
                 }
                 "Assistant" -> {
-                    language = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, languages.map { it.first }) }
-                    content.addView(language)
-                    editor = EditText(this).apply { hint = "Speak or type here…"; gravity = Gravity.TOP or Gravity.START; minLines = 8; textSize = 17f; inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE; setPadding(14,14,14,14); setBackgroundColor(Color.WHITE) }
-                    content.addView(editor, LinearLayout.LayoutParams(-1,0,1f))
+                    content.addView(sectionLabel("COMPOSE", "Type a draft or dictate in Hindi and English. Your text stays on this device."))
+                    language = Spinner(this).apply {
+                        adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, languages.map { it.first })
+                        background = MyAssistDesign.fieldBackground(this@MainActivity)
+                        setPadding(dp(12), dp(8), dp(12), dp(8))
+                    }
+                    content.addView(language, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(8); bottomMargin = dp(8) })
+                    editor = EditText(this).apply {
+                        hint = "Speak or type here…"
+                        gravity = Gravity.TOP or Gravity.START
+                        minLines = 7
+                        textSize = 16f
+                        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                        setPadding(dp(14), dp(14), dp(14), dp(14))
+                        setTextColor(Color.rgb(35, 52, 75))
+                        setHintTextColor(Color.rgb(130, 143, 160))
+                        background = MyAssistDesign.fieldBackground(this@MainActivity)
+                    }
+                    content.addView(editor, LinearLayout.LayoutParams(-1, dp(230)))
+                    content.addView(sectionLabel("VOICE INPUT", "Offline dictation needs a speech model imported from your phone."))
                     val voiceActions = LinearLayout(this).apply {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER_VERTICAL
-                        setPadding(0, 10, 0, 4)
+                        setPadding(0, dp(8), 0, dp(4))
                     }
                     micButton = Button(this).apply {
                         text = "🎙  Start dictation"
                         isAllCaps = false
-                        textSize = 15f
+                        textSize = 14f
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        setTextColor(Color.rgb(31, 68, 111))
+                        background = MyAssistDesign.buttonBackground(this@MainActivity)
+                        minHeight = dp(50)
                         contentDescription = "Start offline voice dictation"
                         setOnClickListener { if (listening) stopDictation() else startDictation() }
                     }
@@ -191,26 +211,35 @@ class MainActivity : Activity() {
                     micStatusView = TextView(this).apply {
                         textSize = 12f
                         setTextColor(Color.rgb(75, 85, 100))
-                        setPadding(4, 2, 4, 8)
+                        setPadding(dp(12), dp(10), dp(12), dp(10))
+                        background = MyAssistDesign.cardBackground(this@MainActivity)
                         text = speechStatusMessage()
                     }
                     content.addView(micStatusView)
-                    ttsStatusView = TextView(this).apply { textSize = 12f; setTextColor(Color.DKGRAY); setPadding(0,8,0,4) }
+                    ttsStatusView = TextView(this).apply {
+                        textSize = 12f; setTextColor(Color.rgb(75,85,100))
+                        setPadding(dp(12), dp(10), dp(12), dp(10))
+                        background = MyAssistDesign.cardBackground(this@MainActivity)
+                    }
                     content.addView(ttsStatusView)
+                    content.addView(sectionLabel("WRITING TOOLS", "Clean, convert, listen to, copy or share your draft."))
                     content.addView(button("Phone text-to-speech settings") { openTtsSettings() })
                     content.addView(button("Clean text") { cleanText() }); content.addView(button("Roman Hindi to हिन्दी") { transliterate() }); content.addView(button("Read aloud") { speakText() }); content.addView(button("Stop reading") { tts?.stop() }); content.addView(button("Copy") { copyText() }); content.addView(button(if (intent?.action == Intent.ACTION_PROCESS_TEXT) "Apply to field" else "Share") { if (intent?.action == Intent.ACTION_PROCESS_TEXT) applyToField() else shareText() }); if (intent?.action != Intent.ACTION_PROCESS_TEXT) content.addView(button("Preview & insert at cursor") { previewAndInsertAtCursor() }); content.addView(button("Create RTI draft from local library") { showRtiDraftDialog() }); content.addView(button("Import offline speech model") { chooseSpeechModel() })
                     updateTtsStatus()
                 }
                 "Knowledge" -> {
-                    content.addView(TextView(this).apply { text = "Knowledge Studio"; textSize = 22f; setPadding(0,12,0,8) })
-                    content.addView(TextView(this).apply { text = "Private documents stored on this phone"; textSize = 14f })
-                    content.addView(button("＋ Add PDF / DOCX / XLSX / TXT / image") { chooseKnowledgeDocuments() })
+                    content.addView(sectionLabel("YOUR PRIVATE LIBRARY", "Import Acts, rules, judgments and reference files. Documents are stored locally with encryption for supported imports."))
+                    content.addView(button("＋  Add documents or images") { chooseKnowledgeDocuments() })
                     val docs = knowledgeDir.listFiles()?.filter { it.isFile && !it.name.endsWith(".partial") }?.sortedByDescending { it.lastModified() }.orEmpty()
-                    content.addView(TextView(this).apply { text = "${docs.size} saved document(s)"; textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setPadding(0,14,0,8) })
+                    content.addView(sectionLabel("SAVED DOCUMENTS", "${docs.size} file(s) on this device"))
                     val knowledgeQuery = EditText(this).apply {
                         hint = "Search your saved Acts, rules and documents…"
                         setSingleLine(true)
                         textSize = 15f
+                        setPadding(dp(14), dp(12), dp(14), dp(12))
+                        background = MyAssistDesign.fieldBackground(this@MainActivity)
+                        setTextColor(Color.rgb(35,52,75))
+                        setHintTextColor(Color.rgb(130,143,160))
                     }
                     content.addView(knowledgeQuery)
                     content.addView(button("Search local knowledge") {
@@ -262,9 +291,14 @@ class MainActivity : Activity() {
                     })
                     if (docs.isEmpty()) content.addView(TextView(this).apply { text = "No documents yet. Add an Act, rule, judgment, RTI reference or personal document."; textSize = 13f; setPadding(0,8,0,8) })
                     docs.forEach { file ->
-                        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+                        val row = LinearLayout(this).apply {
+                            orientation = LinearLayout.VERTICAL
+                            gravity = Gravity.CENTER_VERTICAL
+                            setPadding(dp(12), dp(10), dp(12), dp(10))
+                            background = MyAssistDesign.cardBackground(this@MainActivity)
+                        }
                         val details = TextView(this).apply { text = knowledgeDisplayName(file) + "\n" + String.format(Locale.ROOT, "%.1f MB", file.length() / 1048576.0) + if (file.name.endsWith(".enc")) " • encrypted" else " • legacy plaintext"; textSize = 13f; setPadding(4,10,4,10) }
-                        row.addView(details, LinearLayout.LayoutParams(0,-2,1f))
+                        row.addView(details, LinearLayout.LayoutParams(-1,-2))
                         row.addView(button("Preview / OCR") {
                             toast("Processing locally on this phone…")
                             knowledgeExecutor.execute {
@@ -379,11 +413,29 @@ class MainActivity : Activity() {
                                     }
                                 }.show()
                         })
-                        content.addView(row)
+                        content.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6); bottomMargin = dp(6) })
                     }
                     content.addView(TextView(this).apply { text = "Search returns locally extracted source passages with page references. It does not generate legal advice; verify the original document before relying on it."; textSize = 12f; setTextColor(Color.DKGRAY); setPadding(0,14,0,8) })
                 }
-                else -> { content.addView(button("Phone Control Center") { startActivity(Intent(this@MainActivity, PhoneControlActivity::class.java)) }); content.addView(button("Floating assistant & performance settings") { showAssistantSettings() }); content.addView(button("Enable floating A button") { enableEdgeHandle() }); content.addView(button("Keyboard detection setup") { startActivity(Intent(this@MainActivity, KeyboardSetupActivity::class.java)) }); content.addView(button("Disable floating A button") { disableEdgeHandle() }); content.addView(button("Import offline speech model") { chooseSpeechModel() }); content.addView(TextView(this).apply { text = "Local-first privacy. Microphone and overlay permissions are requested only when needed."; setPadding(0,12,0,0) }) }
+                else -> {
+                    content.addView(sectionLabel("PHONE & DEVICE", "Open Android controls for connectivity, display, sound and permissions."))
+                    content.addView(button("Phone Control Center") { startActivity(Intent(this@MainActivity, PhoneControlActivity::class.java)) })
+                    content.addView(sectionLabel("FLOATING ASSISTANT", "Show the movable assistant bubble when the keyboard is visible."))
+                    content.addView(button("Floating assistant & performance settings") { showAssistantSettings() })
+                    content.addView(button("Enable floating A button") { enableEdgeHandle() })
+                    content.addView(button("Disable floating A button") { disableEdgeHandle() })
+                    content.addView(sectionLabel("KEYBOARD INTEGRATION", "Grant Android accessibility and overlay access only if you want the floating assistant alongside your keyboard."))
+                    content.addView(button("Keyboard detection setup") { startActivity(Intent(this@MainActivity, KeyboardSetupActivity::class.java)) })
+                    content.addView(sectionLabel("OFFLINE SPEECH", "Speech recognition is processed on-device using a model you import. System text-to-speech uses installed voices."))
+                    content.addView(button("Import offline speech model") { chooseSpeechModel() })
+                    content.addView(TextView(this).apply {
+                        text = "PRIVACY: No internet permission. Documents, drafts and speech processing stay local. Android system screens may be required for restricted device controls."
+                        textSize = 12f
+                        setTextColor(Color.rgb(92,105,123))
+                        setPadding(dp(12), dp(12), dp(12), dp(12))
+                        background = MyAssistDesign.cardBackground(this@MainActivity)
+                    })
+                }
             }
         }
         backToHome = { show("Home") }
@@ -575,6 +627,33 @@ class MainActivity : Activity() {
     }
 
     private fun weight() = LinearLayout.LayoutParams(0, 52, 1f).apply { setMargins(3, 5, 3, 5) }
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density + 0.5f).toInt()
+
+    private fun sectionLabel(title: String, subtitle: String): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = MyAssistDesign.cardBackground(this@MainActivity)
+            addView(TextView(this@MainActivity).apply {
+                text = title
+                textSize = 11f
+                letterSpacing = 0.08f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(Color.rgb(48, 83, 125))
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = subtitle
+                textSize = 13f
+                setTextColor(Color.rgb(101, 116, 136))
+                setPadding(0, dp(5), 0, 0)
+            })
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(10)
+                bottomMargin = dp(6)
+            }
+        }
+
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
         text = label; isAllCaps = false; textSize = 14f
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
