@@ -599,23 +599,34 @@ class MainActivity : Activity() {
             return
         }
 
-        val model = try { speechModels.current() } catch (_: Exception) { null }
-        if (model == null) {
-            updateMicUi("Import a multilingual offline speech model to enable dictation.")
-            android.app.AlertDialog.Builder(this)
-                .setTitle("Set up offline dictation")
-                .setMessage("Choose a multilingual whisper.cpp GGML model already stored on your phone. MyAssist records only after you tap the microphone and keeps recognition on this device. It will not use Android's online speech service.")
-                .setNegativeButton("Not now") { _, _ ->
-                    pendingDictationStart = false
-                    updateMicUi("Offline speech model required. Typing remains available.")
-                }
-                .setPositiveButton("Import model") { _, _ -> chooseSpeechModel() }
-                .show()
-            return
-        }
-
-        pendingDictationStart = false
         listening = true
+        updateMicUi("Checking the offline speech model…")
+        speechExecutor.execute {
+            val model = try { speechModels.current() } catch (_: Exception) { null }
+            runOnUiThread {
+                if (isFinishing || isDestroyed || !listening) return@runOnUiThread
+                if (model == null) {
+                    listening = false
+                    updateMicUi("Offline speech model required. Import a model to enable dictation.")
+                    android.app.AlertDialog.Builder(this)
+                        .setTitle("Set up offline dictation")
+                        .setMessage("Choose a multilingual whisper.cpp GGML model already stored on your phone. MyAssist records only after you tap the microphone and keeps recognition on this device. It will not use Android's online speech service.")
+                        .setNegativeButton("Not now") { _, _ ->
+                            pendingDictationStart = false
+                            updateMicUi("Offline speech model required. Typing remains available.")
+                        }
+                        .setPositiveButton("Import model") { _, _ -> chooseSpeechModel() }
+                        .show()
+                } else {
+                    pendingDictationStart = false
+                    beginOfflineRecording(model)
+                }
+            }
+        }
+    }
+
+    private fun beginOfflineRecording(model: com.myapk.assistant.speech.LocalSpeechModel) {
+        if (!listening || isFinishing || isDestroyed) return
         updateMicUi("Listening… Tap Stop when you finish. Maximum 30 seconds.")
         val recorder = OfflineAudioRecorder(this)
         offlineRecorder = recorder
@@ -670,6 +681,7 @@ class MainActivity : Activity() {
     }
 
     private fun stopDictation() {
+        pendingDictationStart = false
         offlineRecorder?.stop()
         recognizer?.stopListening()
         listening = false
