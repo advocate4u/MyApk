@@ -113,7 +113,7 @@
 | Capability | Status | Source file path and class |
 |---|---|---|
 | Separate movable floating A button | Existing prototype | `app/src/main/java/com/myapk/assistant/EdgeHandleService.kt` — `EdgeHandleService` |
-| Detect Android input-method window | Implemented; CI/device verification pending; supports state re-query | `app/src/main/java/com/myapk/assistant/KeyboardVisibilityService.kt` — `KeyboardVisibilityService` |
+| Detect Android input-method window | Implemented using input-method window metadata only; no focused-view events; CI/device verification pending | `app/src/main/java/com/myapk/assistant/KeyboardVisibilityService.kt` — `KeyboardVisibilityService` |
 | Show floating button when keyboard opens | Implemented; CI/device verification pending | `app/src/main/java/com/myapk/assistant/EdgeHandleService.kt` — `showHandle()`, keyboard visibility receiver |
 | Hide floating button and close panel when keyboard closes | Implemented; CI/device verification pending | `app/src/main/java/com/myapk/assistant/EdgeHandleService.kt` — `removeHandle()`, keyboard visibility receiver |
 | Expand panel only after explicit tap | Existing behaviour retained; never auto-expands | `app/src/main/java/com/myapk/assistant/EdgeHandleService.kt` — `togglePanel()` |
