@@ -112,7 +112,34 @@ class MainActivity : Activity() {
             content.removeAllViews()
             content.addView(TextView(this).apply { text = "MyAssist"; textSize = 26f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.rgb(25,45,75)) })
             when (tab) {
-                "Home" -> { content.addView(TextView(this).apply { text = "Your private Hindi-English assistant"; textSize = 17f; setPadding(0,12,0,18) }); content.addView(button("Start writing or dictate") { show("Assistant") }); content.addView(button("Open Knowledge Studio") { show("Knowledge") }); content.addView(button("Enable floating assistant") { enableEdgeHandle() }); content.addView(button("Keyboard detection settings") { openKeyboardDetectionSettings() }) }
+                "Home" -> {
+                    content.addView(TextView(this).apply {
+                        text = "Your private Hindi-English assistant"
+                        textSize = 18f
+                        setTextColor(Color.rgb(55, 70, 90))
+                        setPadding(0, 12, 0, 8)
+                    })
+                    content.addView(TextView(this).apply {
+                        text = "Write, speak, listen and work with your own documents — on this device."
+                        textSize = 14f
+                        setTextColor(Color.rgb(95, 108, 125))
+                        setPadding(0, 0, 0, 18)
+                    })
+                    content.addView(button("✍  Open writing assistant") { show("Assistant") })
+                    content.addView(button("🎙  Start voice dictation") {
+                        show("Assistant")
+                        editor.post { startDictation() }
+                    })
+                    content.addView(button("▤  Open Knowledge Studio") { show("Knowledge") })
+                    content.addView(button("◉  Enable floating assistant") { enableEdgeHandle() })
+                    content.addView(TextView(this).apply {
+                        text = "PRIVATE BY DESIGN  •  OFFLINE PROCESSING  •  HINDI + ENGLISH"
+                        textSize = 11f
+                        setTextColor(Color.rgb(90, 105, 125))
+                        setPadding(0, 22, 0, 8)
+                    })
+                    content.addView(button("Keyboard detection settings") { openKeyboardDetectionSettings() })
+                }
                 "Assistant" -> {
                     language = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, languages.map { it.first }) }
                     content.addView(language)
@@ -333,7 +360,9 @@ class MainActivity : Activity() {
         }
         root.addView(scroll, LinearLayout.LayoutParams(-1,0,1f))
         val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf("Home","Assistant","Knowledge","Settings").forEach { tab -> nav.addView(button(tab) { show(tab) }, LinearLayout.LayoutParams(0,54,1f)) }
+        listOf("Home" to "⌂ Home", "Assistant" to "✎ Assist", "Knowledge" to "▤ Library", "Settings" to "⚙ Settings").forEach { (tab, label) ->
+            nav.addView(button(label) { show(tab) }, LinearLayout.LayoutParams(0, 54, 1f))
+        }
         root.addView(nav); setContentView(root)
         show(if (intent?.action == Intent.ACTION_PROCESS_TEXT || intent?.getStringExtra(EdgeHandleService.EXTRA_QUICK_ACTION) != null) "Assistant" else selectedTab)
     }
@@ -501,6 +530,11 @@ class MainActivity : Activity() {
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
         text = label
         isAllCaps = false
+        textSize = 14f
+        setTextColor(Color.rgb(28, 52, 82))
+        backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(229, 237, 247))
+        minHeight = 48
+        setPadding(14, 10, 14, 10)
         setOnClickListener { action() }
     }
 
