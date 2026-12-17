@@ -506,8 +506,8 @@ class MainActivity : Activity() {
                 "Open the SMS composer" + (command.phoneNumber?.let { " for $it" } ?: "") +
                     (command.message?.let { "\nMessage draft: $it" } ?: "")
             AssistantCommand.OpenCalendar -> "Open your calendar app"
-            is AssistantCommand.OpenSecretary -> "Open MyAssist Personal Secretary"
-            AssistantCommand.OpenPhoneControl -> "Open MyAssist Phone Control Center"
+            is AssistantCommand.OpenSecretary -> "Open MyAssist Personal Secretary\\nInstruction: ${command.instruction}"
+            is AssistantCommand.OpenPhoneControl -> "Open MyAssist Phone Control Center\\nInstruction: ${command.instruction}"
             is AssistantCommand.SetAlarm ->
                 "Open the alarm app to set ${"%02d".format(command.hour)}:${"%02d".format(command.minute)}"
             AssistantCommand.OpenWifiSettings -> "Open Android Wi-Fi settings"
