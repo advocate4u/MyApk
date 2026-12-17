@@ -29,7 +29,6 @@ dependencies {
  implementation("net.zetetic:sqlcipher-android:4.6.1")
  implementation("androidx.sqlite:sqlite-ktx:2.4.0")
  // Bundled on-device OCR models; no model download or network fallback.
- implementation("com.google.mlkit:text-recognition:16.0.1")
  implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
  testImplementation("junit:junit:4.13.2")
  testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")
