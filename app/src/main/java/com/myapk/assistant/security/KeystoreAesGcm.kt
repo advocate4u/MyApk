@@ -14,7 +14,7 @@ import java.io.OutputStream
 /** Non-exportable AES-256-GCM key protected by Android Keystore. */
 class KeystoreAesGcm(private val alias: String = "myassist_local_data_v1") {
  private val store: KeyStore get() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
- private fun key(): SecretKey {
+ private fun existingKey(): SecretKey =\n  (store.getKey(alias, null) as? SecretKey)\n   ?: throw IllegalStateException("Encryption key is unavailable; encrypted data has been preserved.")\n private fun key(): SecretKey {
   (store.getKey(alias, null) as? SecretKey)?.let { return it }
   return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
    init(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
@@ -30,7 +30,7 @@ class KeystoreAesGcm(private val alias: String = "myassist_local_data_v1") {
  fun decrypt(value: String): String {
   val parts = value.split(":", limit = 2); require(parts.size == 2)
   val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-  cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, Base64.decode(parts[0], Base64.NO_WRAP)))
+  cipher.init(Cipher.DECRYPT_MODE, existingKey(), GCMParameterSpec(128, Base64.decode(parts[0], Base64.NO_WRAP)))
   return cipher.doFinal(Base64.decode(parts[1], Base64.NO_WRAP)).toString(Charsets.UTF_8)
  }
  /**
@@ -64,7 +64,7 @@ class KeystoreAesGcm(private val alias: String = "myassist_local_data_v1") {
   val iv = ByteArray(ivLength)
   header.readFully(iv)
   val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-  cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
+  cipher.init(Cipher.DECRYPT_MODE, existingKey(), GCMParameterSpec(128, iv))
   // Do not use CipherInputStream here: it can suppress authentication-tag failures.
   // Write to a private temporary file; callers must not expose it unless doFinal succeeds.
   val buffer = ByteArray(64 * 1024)
