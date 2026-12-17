@@ -83,7 +83,8 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleQuickAction(intent)
+        if (!intent?.getStringExtra("myassist_open_tab").isNullOrBlank()) buildUi()
+        else handleQuickAction(intent)
     }
 
     private fun handleQuickAction(source: Intent?) {
@@ -398,7 +399,10 @@ class MainActivity : Activity() {
         }
         navView = nav
         root.addView(nav); setContentView(root)
-        show(if (intent?.action == Intent.ACTION_PROCESS_TEXT || intent?.getStringExtra(EdgeHandleService.EXTRA_QUICK_ACTION) != null) "Assistant" else selectedTab)
+        val requestedTab = intent?.getStringExtra("myassist_open_tab")
+        val validTabs = setOf("Home", "Assistant", "Knowledge", "Settings")
+        show(requestedTab?.takeIf { it in validTabs }
+            ?: if (intent?.action == Intent.ACTION_PROCESS_TEXT || intent?.getStringExtra(EdgeHandleService.EXTRA_QUICK_ACTION) != null) "Assistant" else selectedTab)
     }
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
