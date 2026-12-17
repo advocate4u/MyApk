@@ -12,7 +12,11 @@ class LocalCommandRouterTest {
 
     @Test fun extractsAlarmAndValidatesTime() {
         assertEquals(AssistantCommand.SetAlarm(7, 30, null), LocalCommandRouter.parse("set alarm at 07:30")?.command)
+        assertEquals(AssistantCommand.SetAlarm(7, 30, null), LocalCommandRouter.parse("set alarm for 7:30")?.command)
+        assertEquals(AssistantCommand.SetAlarm(19, 30, null), LocalCommandRouter.parse("set alarm for 7:30 PM")?.command)
+        assertEquals(AssistantCommand.SetAlarm(0, 5, null), LocalCommandRouter.parse("alarm at 12:05 AM")?.command)
         assertNull(LocalCommandRouter.parse("set alarm at 25:90"))
+        assertNull(LocalCommandRouter.parse("set alarm at 13:90 PM"))
     }
 
     @Test fun communicationRequiresReview() {
