@@ -9,7 +9,7 @@ android {
   applicationId = "com.myapk.assistant"
   minSdk = 29
   targetSdk = 35
-  versionCode = 2
+  versionCode = 3
   versionName = "1.2-phase2-speech"
   ndk { abiFilters += listOf("arm64-v8a") }
   externalNativeBuild { cmake { cppFlags += listOf("-std=c++17") } }
