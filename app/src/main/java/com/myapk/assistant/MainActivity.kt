@@ -224,6 +224,33 @@ class MainActivity : Activity() {
                     })
                     content.addView(hero, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8); bottomMargin = dp(12) })
 
+                    // Home is the single entry point for supported assistant instructions.
+                    val homeInstruction = EditText(this).apply {
+                        hint = "Try: Call Papa • कल सुबह 9 बजे याद दिलाना • Turn on Bluetooth"
+                        minLines = 2
+                        maxLines = 3
+                        textSize = 15f
+                        setPadding(dp(14), dp(13), dp(14), dp(13))
+                        setTextColor(MyAssistDesign.INK)
+                        background = MyAssistDesign.fieldBackground(this@MainActivity)
+                        contentDescription = "Enter a Hindi or English instruction for MyAssist"
+                    }
+                    content.addView(sectionLabel("ASK MYASSIST", "Enter a supported Hindi or English instruction. MyAssist will show what it understood before opening another app or changing a setting."))
+                    content.addView(homeInstruction, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+                    content.addView(button("Review instruction  →") {
+                        val instruction = homeInstruction.text.toString().trim()
+                        if (instruction.isBlank()) toast("Type an instruction or use the voice button.")
+                        else {
+                            show("Assistant")
+                            commandInput?.setText(instruction)
+                            reviewLocalInstruction(instruction)
+                        }
+                    })
+                    content.addView(button("🎙  Speak an instruction") {
+                        show("Assistant")
+                        editor.post { voiceCommandMode = true; startDictation() }
+                    })
+
                     content.addView(TextView(this).apply {
                         text = "QUICK ACTIONS"
                         textSize = 12f; letterSpacing = 0.08f
