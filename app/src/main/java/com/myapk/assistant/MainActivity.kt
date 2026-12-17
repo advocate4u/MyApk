@@ -530,8 +530,8 @@ class MainActivity : Activity() {
                 Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)
             AssistantCommand.OpenSecretary ->
                 Intent(this, SecretaryActivity::class.java)
-            AssistantCommand.OpenPhoneControl ->
-                Intent(this, PhoneControlActivity::class.java)
+            is AssistantCommand.OpenPhoneControl ->
+                Intent(this, PhoneControlActivity::class.java).putExtra(PhoneControlActivity.EXTRA_INITIAL_INSTRUCTION, command.instruction)
             is AssistantCommand.SetAlarm ->
                 Intent(android.provider.AlarmClock.ACTION_SET_ALARM).apply {
                     putExtra(android.provider.AlarmClock.EXTRA_HOUR, command.hour)
@@ -552,7 +552,7 @@ class MainActivity : Activity() {
             is AssistantCommand.ComposeSms -> "OPEN_SMS_COMPOSER"
             AssistantCommand.OpenCalendar -> "OPEN_CALENDAR"
             AssistantCommand.OpenSecretary -> "OPEN_SECRETARY"
-            AssistantCommand.OpenPhoneControl -> "OPEN_PHONE_CONTROL"
+            is AssistantCommand.OpenPhoneControl -> "OPEN_PHONE_CONTROL"
             is AssistantCommand.SetAlarm -> "OPEN_ALARM_CREATION"
             AssistantCommand.OpenWifiSettings -> "OPEN_WIFI_SETTINGS"
             AssistantCommand.OpenBluetoothSettings -> "OPEN_BLUETOOTH_SETTINGS"
