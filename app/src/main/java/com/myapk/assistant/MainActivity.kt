@@ -1,0 +1,167 @@
+package com.myapk.assistant
+
+import android.Manifest
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.view.Gravity
+import android.view.View
+import android.widget.*
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.graphics.Typeface
+import android.graphics.Color
+import android.text.InputType
+
+class MainActivity : Activity() {
+    private lateinit var editor: EditText
+    private lateinit var language: Spinner
+    private var recognizer: SpeechRecognizer? = null
+    private var listening = false
+    private val languages = listOf("English (India)" to "en-IN", "हिन्दी (भारत)" to "hi-IN")
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        buildUi()
+        if (intent?.action == Intent.ACTION_PROCESS_TEXT) {
+            editor.setText(intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString().orEmpty())
+        }
+    }
+
+    private fun buildUi() {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(22, 28, 22, 20)
+            setBackgroundColor(Color.rgb(247, 248, 250))
+        }
+        val title = TextView(this).apply {
+            text = "My Assistant"
+            textSize = 26f
+            setTextColor(Color.rgb(25, 45, 75))
+            typeface = Typeface.DEFAULT_BOLD
+        }
+        root.addView(title)
+        root.addView(TextView(this).apply {
+            text = "Hindi & English • Dictation • Writing tools"
+            textSize = 14f
+            setTextColor(Color.DKGRAY)
+            setPadding(0, 5, 0, 16)
+        })
+        language = Spinner(this)
+        language.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, languages.map { it.first })
+        root.addView(language)
+        editor = EditText(this).apply {
+            hint = "Speak or type here…"
+            gravity = Gravity.TOP or Gravity.START
+            minLines = 8
+            maxLines = 16
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            textSize = 17f
+            setPadding(14, 14, 14, 14)
+            setBackgroundColor(Color.WHITE)
+        }
+        root.addView(editor, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = 14; bottomMargin = 12 })
+        val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        row1.addView(button("🎙 Dictate") { startDictation() }, weight())
+        row1.addView(button("Stop") { stopDictation() }, weight())
+        root.addView(row1)
+        val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        row2.addView(button("Clean text") { cleanText() }, weight())
+        row2.addView(button("Roman Hindi → हिन्दी") { transliterate() }, weight())
+        root.addView(row2)
+        val row3 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        row3.addView(button("Copy") { copyText() }, weight())
+        row3.addView(button(if (intent?.action == Intent.ACTION_PROCESS_TEXT) "Apply to field" else "Share") {
+            if (intent?.action == Intent.ACTION_PROCESS_TEXT) applyToField() else shareText()
+        }, weight())
+        root.addView(row3)
+        setContentView(root)
+    }
+
+    private fun weight() = LinearLayout.LayoutParams(0, 52, 1f).apply { setMargins(3, 5, 3, 5) }
+    private fun button(label: String, action: () -> Unit) = Button(this).apply {
+        text = label
+        isAllCaps = false
+        setOnClickListener { action() }
+    }
+
+    private fun startDictation() {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            toast("No speech recognition service is available. Install/enable a speech service.")
+            return
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), 41)
+            return
+        }
+        val sr = SpeechRecognizer.createSpeechRecognizer(this)
+        recognizer = sr
+        sr.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) { listening = true; toast("Listening…") }
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() { listening = false }
+            override fun onError(error: Int) { listening = false; toast("Speech recognition error: $error") }
+            override fun onResults(results: Bundle?) {
+                listening = false
+                val words = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
+                if (words.isNotBlank()) {
+                    val old = editor.text.toString()
+                    editor.setText(if (old.isBlank()) words else old.trimEnd() + " " + words)
+                    editor.setSelection(editor.text.length)
+                }
+            }
+            override fun onPartialResults(partialResults: Bundle?) {}
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+        })
+        val lang = languages[language.selectedItemPosition].second
+        val request = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, lang)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+        }
+        sr.startListening(request)
+    }
+
+    private fun stopDictation() { recognizer?.stopListening(); listening = false }
+    private fun cleanText() {
+        val cleaned = editor.text.toString().replace(Regex("[ \\t]+"), " ")
+            .replace(Regex(" *\\n *"), "\n").replace(Regex("\\n{3,}"), "\n\n").trim()
+        editor.setText(cleaned); editor.setSelection(editor.text.length)
+    }
+    private fun transliterate() {
+        val map = mapOf("namaste" to "नमस्ते", "namaskar" to "नमस्कार", "dhanyawad" to "धन्यवाद", "shukriya" to "शुक्रिया", "mera" to "मेरा", "meri" to "मेरी", "hai" to "है", "hain" to "हैं", "aap" to "आप", "kaise" to "कैसे", "ho" to "हो", "main" to "मैं", "kya" to "क्या", "kripya" to "कृपया")
+        val result = editor.text.toString().split(Regex("(\\s+)")).joinToString("") { token ->
+            map[token.lowercase()] ?: token
+        }
+        editor.setText(result); editor.setSelection(editor.text.length)
+        toast("Basic word conversion applied; this is not full Hindi transliteration.")
+    }
+    private fun copyText() {
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("Assistant text", editor.text))
+        toast("Copied")
+    }
+    private fun applyToField() {
+        setResult(Activity.RESULT_OK, Intent().putExtra(Intent.EXTRA_PROCESS_TEXT, editor.text.toString()))
+        finish()
+    }
+    private fun shareText() {
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"; putExtra(Intent.EXTRA_TEXT, editor.text.toString())
+        }, "Share text"))
+    }
+    private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_SHORT).show()
+    override fun onDestroy() {
+        recognizer?.destroy()
+        recognizer = null
+        super.onDestroy()
+    }
+}
