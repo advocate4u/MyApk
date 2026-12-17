@@ -85,7 +85,7 @@ class KnowledgeDocumentStore(context: Context) {
      */
     fun encryptLegacyCopy(source: File, destination: File, maxBytes: Long = DEFAULT_MAX_BYTES): Long {
         require(source.isFile && source.length() > 0) { "Legacy document is missing or empty." }
-        require(source.length() <= maxBytes) { "Legacy document exceeds the \${maxBytes / (1024 * 1024)} MB migration limit." }
+        require(source.length() <= maxBytes) { "Legacy document exceeds the ${maxBytes / (1024 * 1024)} MB migration limit." }
         require(!source.name.endsWith(ENCRYPTED_SUFFIX)) { "Document is already encrypted." }
         require(!destination.exists()) { "Encrypted destination already exists; nothing was overwritten." }
         destination.parentFile?.mkdirs()
