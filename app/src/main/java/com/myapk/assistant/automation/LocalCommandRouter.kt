@@ -9,7 +9,7 @@ sealed interface AssistantCommand {
     data class OpenDialer(val phoneNumber: String?) : AssistantCommand
     data class ComposeSms(val phoneNumber: String?, val message: String?) : AssistantCommand
     data object OpenCalendar : AssistantCommand
-    data object OpenSecretary : AssistantCommand
+    data class OpenSecretary(val instruction: String) : AssistantCommand
     data class OpenPhoneControl(val instruction: String) : AssistantCommand
     data class SetAlarm(val hour: Int, val minute: Int, val label: String?) : AssistantCommand
     data object OpenWifiSettings : AssistantCommand
@@ -59,7 +59,7 @@ object LocalCommandRouter {
             text.contains("schedule meeting") || text.contains("create meeting") ||
             text.contains("set reminder") || text.contains("create reminder") ||
             text.contains("याद दिलाओ") || text.contains("मीटिंग") || text.contains("रिमाइंडर")) {
-            return ParsedAssistantCommand(AssistantCommand.OpenSecretary, CommandRisk.REVERSIBLE)
+            return ParsedAssistantCommand(AssistantCommand.OpenSecretary(raw), CommandRisk.REVERSIBLE)
         }
         if (text.contains("bluetooth") || text.contains("ब्लूटूथ")) {
             return ParsedAssistantCommand(AssistantCommand.OpenBluetoothSettings, CommandRisk.REVERSIBLE)
