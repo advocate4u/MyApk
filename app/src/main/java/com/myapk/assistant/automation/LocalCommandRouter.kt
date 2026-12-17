@@ -117,8 +117,8 @@ object LocalCommandRouter {
                 CommandRisk.SENSITIVE
             )
         }
-        if (text.contains("call ") || text.startsWith("dial ") || text.contains("कॉल करो") ||
-            text.contains("फोन करो") || text.startsWith("call ") || text.startsWith("phone ")) {
+        if (text == "call" || text == "phone" || text.contains("call ") || text.startsWith("dial ") ||
+            text.contains("कॉल करो") || text.contains("फोन करो") || text.startsWith("call ") || text.startsWith("phone ")) {
             val recipient = extractContactName(raw, number, null)
             return ParsedAssistantCommand(AssistantCommand.OpenDialer(number, recipient), CommandRisk.SENSITIVE)
         }
