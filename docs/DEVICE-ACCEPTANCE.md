@@ -45,6 +45,14 @@ Target: Samsung Galaxy S21 FE, One UI 8 / Android 16. Record OS build, app versi
 - [ ] Tap Read aloud immediately after opening Assistant; verify the request waits for TTS initialization.
 - [ ] Test an installed offline English and Hindi TTS voice; verify the selected language is spoken and no network voice is chosen.
 
+- [ ] Import a multilingual Whisper model and select Auto detect; speak "Call Mom" and verify local contact lookup finds the saved contact without typing a number.
+- [ ] Deny Contacts permission during "Call Mom"; verify MyAssist explains why lookup cannot proceed and does not open an incorrect contact.
+- [ ] Grant Contacts permission; test duplicate names and verify a chooser displays each matching name and number before dialer hand-off.
+- [ ] Speak "Text Rahul saying I am running late"; verify the correct contact and message body are prefilled in the SMS composer, but not sent.
+- [ ] Speak "मुझे पापा को फोन करो"; verify Hindi contact-name lookup resolves पापा and asks for confirmation.
+- [ ] Speak "turn on flashlight"; verify the confirmation dialog appears before torch control is handed to Phone Control Center.
+- [ ] Speak a command with Auto detect in both Hindi and English and verify it is transcribed and routed to the correct review step.
+
 ## Dictation and TTS (airplane mode)
 
 - [ ] Import a compatible multilingual GGML model from local storage.
