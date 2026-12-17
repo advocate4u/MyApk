@@ -675,16 +675,15 @@ class MainActivity : Activity() {
         listening = false
         micButton?.text = "🎙  Start dictation"
         micButton?.contentDescription = "Start offline voice dictation"
-        updateMicUi("Stopping microphone…")
+        updateMicUi("Dictation stopped. Tap the microphone when you are ready.")
     }
 
     private fun speechStatusMessage(): String {
         val hasPermission = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        val modelReady = runCatching { speechModels.current() != null }.getOrDefault(false)
-        return when {
-            !hasPermission -> "Microphone permission needed • tap the microphone to enable"
-            !modelReady -> "Offline model not installed • tap Dictate and import a model"
-            else -> "Offline dictation ready • Hindi / English • tap the microphone to speak"
+        return if (hasPermission) {
+            "Offline voice capture • Hindi / English • tap the microphone to begin"
+        } else {
+            "Microphone permission needed • tap the microphone to enable"
         }
     }
 
