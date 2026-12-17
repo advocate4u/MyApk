@@ -204,7 +204,7 @@ class SecretaryActivity : Activity() {
             val end = (selectedStart.clone() as Calendar).apply { add(Calendar.MINUTE, it) }
             android.text.format.DateFormat.format("EEE, dd MMM yyyy • HH:mm", end)
         } ?: "—"
-        eventDateTimeLabel?.text = "Start: $startText\\nEnd: $endText\\nDuration: $durationText"
+        eventDateTimeLabel?.text = "Start: $startText\nEnd: $endText\nDuration: $durationText"
     }
 
     private fun setAlarm() {
