@@ -113,7 +113,7 @@ class MainActivity : Activity() {
                     ttsStatusView = TextView(this).apply { textSize = 12f; setTextColor(Color.DKGRAY); setPadding(0,8,0,4) }
                     content.addView(ttsStatusView)
                     content.addView(button("Phone text-to-speech settings") { openTtsSettings() })
-                    content.addView(button("Dictate offline") { startDictation() }); content.addView(button("Stop") { stopDictation() }); content.addView(button("Clean text") { cleanText() }); content.addView(button("Roman Hindi to हिन्दी") { transliterate() }); content.addView(button("Read aloud") { speakText() }); content.addView(button("Stop reading") { tts?.stop() }); content.addView(button("Copy") { copyText() }); content.addView(button(if (intent?.action == Intent.ACTION_PROCESS_TEXT) "Apply to field" else "Share") { if (intent?.action == Intent.ACTION_PROCESS_TEXT) applyToField() else shareText() }); if (intent?.action != Intent.ACTION_PROCESS_TEXT) content.addView(button("Preview & insert at cursor") { previewAndInsertAtCursor() }); content.addView(button("Import offline speech model") { chooseSpeechModel() })
+                    content.addView(button("Dictate offline") { startDictation() }); content.addView(button("Stop") { stopDictation() }); content.addView(button("Clean text") { cleanText() }); content.addView(button("Roman Hindi to हिन्दी") { transliterate() }); content.addView(button("Read aloud") { speakText() }); content.addView(button("Stop reading") { tts?.stop() }); content.addView(button("Copy") { copyText() }); content.addView(button(if (intent?.action == Intent.ACTION_PROCESS_TEXT) "Apply to field" else "Share") { if (intent?.action == Intent.ACTION_PROCESS_TEXT) applyToField() else shareText() }); if (intent?.action != Intent.ACTION_PROCESS_TEXT) content.addView(button("Preview & insert at cursor") { previewAndInsertAtCursor() }); content.addView(button("Create RTI draft from local library") { showRtiDraftDialog() }); content.addView(button("Import offline speech model") { chooseSpeechModel() })
                     updateTtsStatus()
                 }
                 "Knowledge" -> {
@@ -705,6 +705,100 @@ class MainActivity : Activity() {
         setResult(Activity.RESULT_OK, Intent().putExtra(Intent.EXTRA_PROCESS_TEXT, editor.text.toString()))
         finish()
     }
+    private fun showRtiDraftDialog() {
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(20, 8, 20, 8)
+        }
+        fun field(hintText: String, lines: Int = 1): EditText {
+            return EditText(this).apply {
+                hint = hintText
+                minLines = lines
+                maxLines = if (lines == 1) 2 else 6
+                inputType = InputType.TYPE_CLASS_TEXT or
+                    if (lines > 1) InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0
+                textSize = 15f
+                setPadding(10, 10, 10, 10)
+            }.also { form.addView(it) }
+        }
+        val languageChoice = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
+                listOf("English draft", "हिन्दी प्रारूप"))
+        }
+        form.addView(TextView(this).apply {
+            text = "Offline template + local document retrieval. This does not generate legal advice; verify every fact and legal reference before filing."
+            textSize = 13f
+            setPadding(0, 4, 0, 10)
+        })
+        form.addView(languageChoice)
+        val applicant = field("Applicant full name")
+        val address = field("Complete postal address", 2)
+        val authority = field("Public authority / department")
+        val subject = field("RTI subject")
+        val background = field("Brief facts / background (optional)", 3)
+        val questions = field("Information required — one question per line", 4)
+        val fee = field("Application fee / payment details (optional)", 2)
+        val contact = field("Mobile / email (optional)", 2)
+        val scroll = ScrollView(this).apply { addView(form) }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Create RTI application")
+            .setView(scroll)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Build draft") { _, _ ->
+                val questionList = questions.text.toString().lines().map { it.trim() }.filter { it.isNotBlank() }
+                val request = com.myapk.assistant.knowledge.RtiDraftRequest(
+                    applicantName = applicant.text.toString(),
+                    postalAddress = address.text.toString(),
+                    publicAuthority = authority.text.toString(),
+                    subject = subject.text.toString(),
+                    background = background.text.toString(),
+                    informationRequested = questionList,
+                    feeDetails = fee.text.toString(),
+                    contactDetails = contact.text.toString(),
+                    language = if (languageChoice.selectedItemPosition == 1)
+                        com.myapk.assistant.knowledge.RtiDraftLanguage.HINDI
+                    else com.myapk.assistant.knowledge.RtiDraftLanguage.ENGLISH
+                )
+                val baseDraft = runCatching {
+                    com.myapk.assistant.knowledge.RtiDraftBuilder.build(request)
+                }
+                if (baseDraft.isFailure) {
+                    toast(baseDraft.exceptionOrNull()?.message ?: "Please complete the required fields.")
+                    return@setPositiveButton
+                }
+                toast("Searching your local documents and preparing the draft…")
+                speechExecutor.execute {
+                    val query = listOf(request.subject, request.background, questionList.joinToString(" "))
+                        .joinToString(" ").take(4_000)
+                    val passages = knowledgeDir.listFiles()
+                        ?.filter { it.isFile && !it.name.endsWith(".partial") }
+                        ?.take(20)
+                        .orEmpty()
+                        .flatMap { file ->
+                            runCatching {
+                                com.myapk.assistant.knowledge.KnowledgeSearchEngine.passages(
+                                    file.name.removeSuffix(".enc"), extractKnowledgeText(file)
+                                )
+                            }.getOrDefault(emptyList())
+                        }
+                    val references = com.myapk.assistant.knowledge.KnowledgeSearchEngine
+                        .search(query, passages, limit = 8)
+                        .map { it.passage }
+                    val finalDraft = runCatching {
+                        com.myapk.assistant.knowledge.RtiDraftBuilder.build(request.copy(sourcePassages = references))
+                    }.getOrElse { baseDraft.getOrThrow() }
+                    runOnUiThread {
+                        if (isFinishing || isDestroyed) return@runOnUiThread
+                        editor.setText(finalDraft)
+                        editor.setSelection(0)
+                        toast(if (references.isEmpty()) "RTI template ready. No matching local source passages were found."
+                            else "RTI draft ready with ${references.size} local source references. Verify original documents.")
+                    }
+                }
+            }
+            .show()
+    }
+
     private fun shareText() {
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"; putExtra(Intent.EXTRA_TEXT, editor.text.toString())
