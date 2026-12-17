@@ -43,10 +43,23 @@ class SpeechModelStore(context: Context) {
             "This does not look like a whisper.cpp GGML model. Choose an official ggml-*.bin model."
         }
         require(total >= MIN_MODEL_BYTES) { "The selected model file is incomplete." }
-        if (modelFile.exists() && !modelFile.delete()) throw IllegalStateException("Unable to replace the old model.")
-        if (!temporary.renameTo(modelFile)) throw IllegalStateException("Unable to finish importing the model.")
         val hash = digest.digest().joinToString("") { "%02x".format(it) }
-        metadataFile.writeText(hash)
+        val backup = File(modelDir, "whisper-model.previous")
+        val metadataTemporary = File(modelDir, "whisper-model.sha256.tmp")
+        metadataTemporary.writeText(hash)
+        if (backup.exists() && !backup.delete()) throw IllegalStateException("Unable to clear the previous model backup.")
+        val hadPrevious = modelFile.exists()
+        if (hadPrevious && !modelFile.renameTo(backup)) throw IllegalStateException("Unable to safely stage the previous model.")
+        if (!temporary.renameTo(modelFile)) {
+            if (hadPrevious) backup.renameTo(modelFile)
+            throw IllegalStateException("Unable to finish importing the model; the previous model was preserved.")
+        }
+        if (!metadataTemporary.renameTo(metadataFile)) {
+            modelFile.delete()
+            if (hadPrevious) backup.renameTo(modelFile)
+            throw IllegalStateException("Unable to save model verification data; the previous model was restored.")
+        }
+        backup.delete()
         return LocalSpeechModel(modelFile, hash, total)
     }
 
