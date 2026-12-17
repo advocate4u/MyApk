@@ -17,17 +17,25 @@ import android.content.Context
 import android.graphics.Typeface
 import android.graphics.Color
 import android.text.InputType
+import android.speech.tts.TextToSpeech
+import java.util.Locale
 
 class MainActivity : Activity() {
     private lateinit var editor: EditText
     private lateinit var language: Spinner
     private var recognizer: SpeechRecognizer? = null
     private var listening = false
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
     private val languages = listOf("English (India)" to "en-IN", "हिन्दी (भारत)" to "hi-IN")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildUi()
+        tts = TextToSpeech(this) { status ->
+            ttsReady = status == TextToSpeech.SUCCESS
+            if (!ttsReady) toast("The phone's installed text-to-speech engine is unavailable.")
+        }
         if (intent?.action == Intent.ACTION_PROCESS_TEXT) {
             editor.setText(intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString().orEmpty())
         }
@@ -73,6 +81,10 @@ class MainActivity : Activity() {
         val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         row2.addView(button("Clean text") { cleanText() }, weight())
         row2.addView(button("Roman Hindi → हिन्दी") { transliterate() }, weight())
+        val rowSpeak = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        rowSpeak.addView(button("🔊 Read aloud") { speakText() }, weight())
+        rowSpeak.addView(button("Stop voice") { tts?.stop() }, weight())
+        root.addView(rowSpeak)
         root.addView(row2)
         val row3 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         row3.addView(button("Copy") { copyText() }, weight())
@@ -131,6 +143,28 @@ class MainActivity : Activity() {
     }
 
     private fun stopDictation() { recognizer?.stopListening(); listening = false }
+
+    // Uses Android's installed/default TTS engine; no voice engine is bundled in this APK.
+    private fun speakText() {
+        val engine = tts
+        if (!ttsReady || engine == null) {
+            toast("Waiting for the phone's installed text-to-speech engine.")
+            return
+        }
+        val locale = if (language.selectedItemPosition == 1) Locale("hi", "IN") else Locale("en", "IN")
+        if (engine.isLanguageAvailable(locale) < TextToSpeech.LANG_AVAILABLE) {
+            toast("Selected voice is not available in the installed TTS engine. Check phone TTS settings.")
+            return
+        }
+        engine.language = locale
+        engine.setSpeechRate(1.0f)
+        val value = editor.text.toString().trim()
+        if (value.isEmpty()) {
+            toast("Enter or dictate some text first.")
+            return
+        }
+        engine.speak(value, TextToSpeech.QUEUE_FLUSH, null, "myassistant-read-aloud")
+    }
     private fun cleanText() {
         val cleaned = editor.text.toString().replace(Regex("[ \\t]+"), " ")
             .replace(Regex(" *\\n *"), "\n").replace(Regex("\\n{3,}"), "\n\n").trim()
@@ -162,6 +196,9 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         recognizer?.destroy()
         recognizer = null
+        tts?.stop()
+        tts?.shutdown()
+        tts = null
         super.onDestroy()
     }
 }
