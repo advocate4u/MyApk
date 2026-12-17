@@ -7,8 +7,6 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.CipherInputStream
-import javax.crypto.CipherOutputStream
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.InputStream
@@ -47,7 +45,14 @@ class KeystoreAesGcm(private val alias: String = "myassist_local_data_v1") {
   header.writeByte(cipher.iv.size)
   header.write(cipher.iv)
   header.flush()
-  CipherOutputStream(output, cipher).use { encrypted -> input.copyTo(encrypted, 64 * 1024) }
+  val buffer = ByteArray(64 * 1024)
+  while (true) {
+   val count = input.read(buffer)
+   if (count < 0) break
+   if (count > 0) cipher.update(buffer, 0, count)?.let { output.write(it) }
+  }
+  output.write(cipher.doFinal())
+  output.flush()
  }
 
  /** Decrypts and authenticates a streamed local file before the caller uses its contents. */
@@ -60,7 +65,15 @@ class KeystoreAesGcm(private val alias: String = "myassist_local_data_v1") {
   header.readFully(iv)
   val cipher = Cipher.getInstance("AES/GCM/NoPadding")
   cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
-  CipherInputStream(header, cipher).use { decrypted -> decrypted.copyTo(output, 64 * 1024) }
+  // Do not use CipherInputStream here: it can suppress authentication-tag failures.
+  // Write to a private temporary file; callers must not expose it unless doFinal succeeds.
+  val buffer = ByteArray(64 * 1024)
+  while (true) {
+   val count = header.read(buffer)
+   if (count < 0) break
+   if (count > 0) cipher.update(buffer, 0, count)?.let { output.write(it) }
+  }
+  output.write(cipher.doFinal()) // Verifies the GCM authentication tag.
   output.flush()
  }
 
