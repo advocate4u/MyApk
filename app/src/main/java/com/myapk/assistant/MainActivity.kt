@@ -145,7 +145,7 @@ class MainActivity : Activity() {
                                         val extracted = if (name.endsWith(".pdf") || name.endsWith(".png") ||
                                             name.endsWith(".jpg") || name.endsWith(".jpeg") ||
                                             name.endsWith(".webp")) {
-                                            com.myapk.assistant.knowledge.OfflineDocumentOcr.extract(this@MainActivity, file)
+                                            com.myapk.assistant.knowledge.OfflineDocumentOcr.extract(file)
                                         } else {
                                             com.myapk.assistant.knowledge.DocumentTextExtractor.extract(file)
                                         }
