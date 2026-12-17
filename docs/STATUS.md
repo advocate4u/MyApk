@@ -12,7 +12,7 @@
 | Four-tab app navigation: Home, Assistant, Knowledge, Settings | Implemented in UI | `MainActivity.buildUi()` |
 | Assistant writing/dictation workspace | Implemented UI; offline speech runtime partial | Uses the imported local Whisper model path; requires device testing |
 | Knowledge document picker for PDF, DOCX, TXT and images | Implemented | Android Storage Access Framework; multi-select |
-| Copy selected documents into app-private storage | Implemented | 100 MB per-file import cap; import results reported |
+| Copy selected documents into app-private encrypted storage | Implemented in code; CI validation pending | `app/src/main/java/com/myapk/assistant/knowledge/KnowledgeDocumentStore.kt` — `KnowledgeDocumentStore`; streaming AES-GCM with Android Keystore key; 100 MB per-file cap |
 | Knowledge document list and delete | Implemented UI | Shows local files and allows explicit deletion |
 | PDF/image OCR | Implemented in code; CI/device validation pending | Bundled on-device Latin and Devanagari models; scanned PDFs rendered page-by-page locally |\n| Local passage search with page references | Implemented in code; CI validation pending | `app/src/main/java/com/myapk/assistant/knowledge/KnowledgeSearchEngine.kt` — `KnowledgeSearchEngine`; currently lexical retrieval over extracted passages |\n| Embeddings, semantic RAG and AI-generated answers | Missing | No local embedding model or offline LLM is connected |
 | Full AI chat and source-grounded drafting | Missing | Requires offline LLM runtime and retrieval pipeline |
@@ -22,7 +22,7 @@
 | Offline DOCX text extraction | Implemented | Reads `word/document.xml`; XML external entities disabled |
 | Knowledge preview action | Implemented | Shows extracted text or an honest unsupported-format message |
 | Atomic document import | Implemented | Temporary copy then rename; 100 MB cap |
-| PDF/image OCR | Implemented in code; CI/device validation pending | `app/src/main/java/com/myapk/assistant/knowledge/OfflineDocumentOcr.kt` — `OfflineDocumentOcr`; uses Android `PdfRenderer` and bundled ML Kit Latin+Devanagari model |\n| Local source passage retrieval | Implemented in code; CI validation pending | `app/src/main/java/com/myapk/assistant/knowledge/KnowledgeSearchEngine.kt` — `KnowledgeSearchEngine`; deterministic lexical ranking with page marker retention |
+| PDF/image OCR | Implemented in code; CI/device validation pending | `app/src/main/java/com/myapk/assistant/knowledge/OfflineDocumentOcr.kt` — `OfflineDocumentOcr`; uses Android `PdfRenderer` and bundled ML Kit Latin+Devanagari model |\n| Local source passage retrieval | Implemented in code; CI validation pending | `app/src/main/java/com/myapk/assistant/knowledge/KnowledgeSearchEngine.kt` — `KnowledgeSearchEngine`; deterministic lexical ranking with page marker retention |\n| Encrypted document import and transient decryption | Implemented in code; CI validation pending | `app/src/main/java/com/myapk/assistant/knowledge/KnowledgeDocumentStore.kt` — `KnowledgeDocumentStore`; plaintext cache is deleted after processing and stale remnants cleaned on next use |
 | Automated extractor tests | Added | TXT, DOCX and explicit PDF unsupported behavior; CI validation pending |
 
 ## Implemented
@@ -91,7 +91,7 @@
 
 - The app manifest and merged dependency manifest were checked in CI; the merged manifest contains no `android.permission.INTERNET`.
 - The app blocks Android `SpeechRecognizer` because the system speech provider cannot be assumed offline. Offline `whisper.cpp` is Phase 2 work.
-- Durable assistant settings are AES-GCM encrypted before being written to DataStore. The AES key is Android Keystore-backed.
+- Durable assistant settings are AES-GCM encrypted before being written to DataStore. The AES key is Android Keystore-backed.\n- Newly imported Knowledge Studio files are encrypted at rest with streaming AES-256-GCM using a separate Android Keystore key; plaintext is created only in a private temporary cache during local extraction and deleted afterward. Older pre-encryption imports are labeled as legacy plaintext and remain until the user deletes or reimports them.
 - The SQLCipher database key is randomly generated and wrapped by an Android Keystore AES-GCM key.
 - If a Keystore key becomes unavailable, encrypted settings/database key ciphertext is preserved and the app must require explicit recovery/reset. It must not silently replace the key and pretend old data is recoverable.
 - No cloud AI or network speech fallback is implemented.
