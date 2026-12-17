@@ -14,7 +14,7 @@
 | Knowledge document picker for PDF, DOCX, TXT and images | Implemented | Android Storage Access Framework; multi-select |
 | Copy selected documents into app-private storage | Implemented | 100 MB per-file import cap; import results reported |
 | Knowledge document list and delete | Implemented UI | Shows local files and allows explicit deletion |
-| PDF/DOCX/image text extraction, OCR, indexing, embeddings, RAG and page citations | Missing | UI accurately identifies these as not yet connected |
+| PDF/image OCR | Implemented in code; CI/device validation pending | Bundled on-device Latin and Devanagari models; scanned PDFs rendered page-by-page locally |\n| Search indexing, embeddings, RAG and page-cited answers | Missing | OCR text is preview-only; retrieval pipeline is not yet connected |
 | Full AI chat and source-grounded drafting | Missing | Requires offline LLM runtime and retrieval pipeline |
 | Full visual design polish, adaptive layouts and accessibility audit | Partial | Basic native views; device QA still required |
 
@@ -22,7 +22,7 @@
 | Offline DOCX text extraction | Implemented | Reads `word/document.xml`; XML external entities disabled |
 | Knowledge preview action | Implemented | Shows extracted text or an honest unsupported-format message |
 | Atomic document import | Implemented | Temporary copy then rename; 100 MB cap |
-| PDF text extraction / image OCR | Missing | Stored only; local extraction engine still needed |
+| PDF/image OCR | Implemented in code; CI/device validation pending | `app/src/main/java/com/myapk/assistant/knowledge/OfflineDocumentOcr.kt` — `OfflineDocumentOcr`; uses Android `PdfRenderer` and bundled ML Kit Latin/Devanagari OCR |
 | Automated extractor tests | Added | TXT, DOCX and explicit PDF unsupported behavior; CI validation pending |
 
 ## Implemented
@@ -66,7 +66,7 @@
 | Offline LLM runtime and model manager | Missing | No implementation under `app/src/main/java/com/myapk/assistant/core-ai/` |
 | whisper.cpp offline speech recognition | Missing (Phase 2) | No implementation under `app/src/main/java/com/myapk/assistant/core-speech/` |
 | Verified local Hindi/English speech packs | Missing | No local speech model/pack manager under `app/src/main/java/com/myapk/assistant/core-speech/` |
-| Knowledge Studio, OCR, embeddings and RAG | Missing | No implementation under `app/src/main/java/com/myapk/assistant/knowledge/` |
+| Knowledge Studio OCR | Implemented in code; CI/device validation pending | `app/src/main/java/com/myapk/assistant/knowledge/OfflineDocumentOcr.kt` — `OfflineDocumentOcr` |\n| Embeddings and RAG | Missing | No local embedding/index/retrieval pipeline yet |
 | Custom keyboard / IME insertion | Missing | No `InputMethodService` class or IME service registration in `app/src/main/AndroidManifest.xml` |
 | Accessibility-based cross-app insertion | Missing | No accessibility service class or service registration in `app/src/main/AndroidManifest.xml` |
 | Central automation dispatcher | Missing | No action-dispatcher implementation under `app/src/main/java/com/myapk/assistant/automation/` |
