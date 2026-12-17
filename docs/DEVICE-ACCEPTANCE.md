@@ -23,6 +23,19 @@ Target: Samsung Galaxy S21 FE, One UI 8 / Android 16. Record OS build, app versi
 - [ ] Disable feature and confirm overlay/foreground notification stops.
 - [ ] Reboot with restoration enabled and verify Android permits restoration; repeat with it disabled.
 
+## Phone instructions and secretary
+
+- [ ] Enter "turn on flashlight", review the proposed action, confirm, and verify the torch turns on only after the review.
+- [ ] Enter "turn off flashlight" while the torch is on; verify the explicit off instruction is not treated as a toggle.
+- [ ] Enter "turn on Bluetooth" and verify Android's Bluetooth panel opens; pair a new device using the system UI.
+- [ ] Enter "connect to paired device" and verify the Bluetooth/device UI opens without claiming a connection succeeded.
+- [ ] Test Wi-Fi, mobile data, hotspot, airplane mode, location, DND and battery-saver instructions; confirm Android restricted settings are handed off to system UI.
+- [ ] Cancel a reviewed command and verify no action launches.
+- [ ] Review a call instruction and confirm only the dialer opens; no call is placed.
+- [ ] Review an SMS instruction and confirm only the composer opens; no message is sent.
+- [ ] Review a meeting/reminder instruction, verify its text is prefilled as a title, choose date/time and duration, and complete it in the calendar app.
+- [ ] Set an alarm and verify Android shows its alarm creation UI.
+
 ## Dictation and TTS (airplane mode)
 
 - [ ] Import a compatible multilingual GGML model from local storage.
