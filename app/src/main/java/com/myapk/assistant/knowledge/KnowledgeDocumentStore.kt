@@ -77,6 +77,46 @@ class KnowledgeDocumentStore(context: Context) {
         }
     }
 
+
+    /**
+     * Creates and authenticates an encrypted copy of a legacy plaintext document.
+     * The source is never deleted here; the caller must obtain explicit user consent
+     * before removing it after this method succeeds.
+     */
+    fun encryptLegacyCopy(source: File, destination: File, maxBytes: Long = DEFAULT_MAX_BYTES): Long {
+        require(source.isFile && source.length() > 0) { "Legacy document is missing or empty." }
+        require(source.length() <= maxBytes) { "Legacy document exceeds the \${maxBytes / (1024 * 1024)} MB migration limit." }
+        require(!source.name.endsWith(ENCRYPTED_SUFFIX)) { "Document is already encrypted." }
+        require(!destination.exists()) { "Encrypted destination already exists; nothing was overwritten." }
+        destination.parentFile?.mkdirs()
+        val temporary = File(destination.parentFile, destination.name + ".partial")
+        val sourceDigest = java.security.MessageDigest.getInstance("SHA-256")
+        val verifiedDigest = java.security.MessageDigest.getInstance("SHA-256")
+        try {
+            FileInputStream(source).use { raw ->
+                val digestInput = java.security.DigestInputStream(raw, sourceDigest)
+                FileOutputStream(temporary).use { output -> crypto.encryptFile(digestInput, output) }
+            }
+            val digestOutput = object : java.io.OutputStream() {
+                override fun write(value: Int) { verifiedDigest.update(value.toByte()) }
+                override fun write(buffer: ByteArray, offset: Int, length: Int) {
+                    verifiedDigest.update(buffer, offset, length)
+                }
+            }
+            FileInputStream(temporary).use { input -> crypto.decryptFile(input, digestOutput) }
+            require(sourceDigest.digest().contentEquals(verifiedDigest.digest())) {
+                "Encrypted copy verification failed. The original document has been preserved."
+            }
+            val copied = source.length()
+            if (!temporary.renameTo(destination)) {
+                throw IllegalStateException("Could not finalize encrypted document migration.")
+            }
+            return copied
+        } finally {
+            if (temporary.exists()) temporary.delete()
+        }
+    }
+
     companion object {
         const val ENCRYPTED_SUFFIX = ".enc"
         const val DEFAULT_MAX_BYTES = 100L * 1024 * 1024
