@@ -141,15 +141,8 @@ class MainActivity : Activity() {
                                 val skipped = mutableListOf<String>()
                                 docs.forEach { file ->
                                     runCatching {
-                                        val name = file.name.lowercase()
-                                        val extracted = if (name.endsWith(".pdf") || name.endsWith(".png") ||
-                                            name.endsWith(".jpg") || name.endsWith(".jpeg") ||
-                                            name.endsWith(".webp")) {
-                                            com.myapk.assistant.knowledge.OfflineDocumentOcr.extract(file)
-                                        } else {
-                                            com.myapk.assistant.knowledge.DocumentTextExtractor.extract(file)
-                                        }
-                                        passages += com.myapk.assistant.knowledge.KnowledgeSearchEngine.passages(file.name, extracted)
+                                        val extracted = extractKnowledgeText(file)
+                                        passages += com.myapk.assistant.knowledge.KnowledgeSearchEngine.passages(knowledgeDisplayName(file), extracted)
                                     }.onFailure { skipped += file.name }
                                 }
                                 val results = com.myapk.assistant.knowledge.KnowledgeSearchEngine.search(query, passages, 5)
@@ -185,21 +178,12 @@ class MainActivity : Activity() {
                     if (docs.isEmpty()) content.addView(TextView(this).apply { text = "No documents yet. Add an Act, rule, judgment, RTI reference or personal document."; textSize = 13f; setPadding(0,8,0,8) })
                     docs.forEach { file ->
                         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-                        val details = TextView(this).apply { text = file.name + "\\n" + String.format(Locale.ROOT, "%.1f MB", file.length() / 1048576.0); textSize = 13f; setPadding(4,10,4,10) }
+                        val details = TextView(this).apply { text = knowledgeDisplayName(file) + "\\n" + String.format(Locale.ROOT, "%.1f MB encrypted", file.length() / 1048576.0); textSize = 13f; setPadding(4,10,4,10) }
                         row.addView(details, LinearLayout.LayoutParams(0,-2,1f))
                         row.addView(button("Preview / OCR") {
                             toast("Processing locally on this phone…")
                             speechExecutor.execute {
-                                val extracted = runCatching {
-                                    val name = file.name.lowercase()
-                                    if (name.endsWith(".pdf") || name.endsWith(".png") ||
-                                        name.endsWith(".jpg") || name.endsWith(".jpeg") ||
-                                        name.endsWith(".webp")) {
-                                        com.myapk.assistant.knowledge.OfflineDocumentOcr.extract(this@MainActivity, file)
-                                    } else {
-                                        com.myapk.assistant.knowledge.DocumentTextExtractor.extract(file)
-                                    }
-                                }
+                                val extracted = runCatching { extractKnowledgeText(file) }
                                 runOnUiThread {
                                     if (isFinishing || isDestroyed) return@runOnUiThread
                                     if (extracted.isSuccess) {
@@ -230,6 +214,26 @@ class MainActivity : Activity() {
         listOf("Home","Assistant","Knowledge","Settings").forEach { tab -> nav.addView(button(tab) { show(tab) }, LinearLayout.LayoutParams(0,54,1f)) }
         root.addView(nav); setContentView(root)
         show(if (intent?.action == Intent.ACTION_PROCESS_TEXT || intent?.getStringExtra(EdgeHandleService.EXTRA_QUICK_ACTION) != null) "Assistant" else selectedTab)
+    }
+    private fun knowledgeDisplayName(file: File): String = file.name.removeSuffix(".enc")
+
+    /** Extracts from a temporary decrypted cache copy; plaintext is deleted immediately afterward. */
+    private fun extractKnowledgeText(file: File): String {
+        val extractor: (File) -> String = { plainFile ->
+            val name = plainFile.name.lowercase()
+            if (name.endsWith(".pdf") || name.endsWith(".png") || name.endsWith(".jpg") ||
+                name.endsWith(".jpeg") || name.endsWith(".webp")) {
+                com.myapk.assistant.knowledge.OfflineDocumentOcr.extract(plainFile)
+            } else {
+                com.myapk.assistant.knowledge.DocumentTextExtractor.extract(plainFile)
+            }
+        }
+        return if (file.name.endsWith(".enc")) {
+            com.myapk.assistant.knowledge.KnowledgeDocumentStore(this).withDecryptedFile(file, extractor)
+        } else {
+            // Backward compatibility for documents imported by older pre-encryption builds.
+            extractor(file)
+        }
     }
     private fun chooseKnowledgeDocuments() { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "*/*"; putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/pdf","application/vnd.openxmlformats-officedocument.wordprocessingml.document","text/plain","image/*")); putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true); addCategory(Intent.CATEGORY_OPENABLE) },knowledgeRequestCode) }
 
@@ -423,26 +427,10 @@ class MainActivity : Activity() {
                             if (cursor.moveToFirst()) cursor.getString(0) else null
                         } ?: "document"
                         val safeName = displayName.replace(Regex("[^A-Za-z0-9._-]"), "_").take(90).ifBlank { "document" }
-                        val destination = File(knowledgeDir, "${System.currentTimeMillis()}_$safeName")
-                        val temporary = File(knowledgeDir, destination.name + ".partial")
-                        var copied = 0L
-                        try {
-                            contentResolver.openInputStream(uri)?.use { input ->
-                                temporary.outputStream().buffered().use { output ->
-                                    val buffer = ByteArray(64 * 1024)
-                                    while (true) {
-                                        val count = input.read(buffer)
-                                        if (count < 0) break
-                                        copied += count
-                                        require(copied <= 100L * 1024 * 1024) { "File exceeds 100 MB import limit." }
-                                        output.write(buffer, 0, count)
-                                    }
-                                }
-                            } ?: throw IllegalStateException("Cannot read selected file.")
-                            require(copied > 0) { "Selected file is empty." }
-                            if (!temporary.renameTo(destination)) throw IllegalStateException("Could not finalize imported file.")
-                            destination.name
-                        } finally { if (temporary.exists()) temporary.delete() }
+                        val destination = File(knowledgeDir, "${System.currentTimeMillis()}_$safeName.enc")
+                    com.myapk.assistant.knowledge.KnowledgeDocumentStore(this@MainActivity)
+                        .importFromUri(uri, destination)
+                    destination.name
                     }.onFailure { android.util.Log.e("MyAssistKnowledge", "Document import failed", it) }
                 }
                 runOnUiThread {
