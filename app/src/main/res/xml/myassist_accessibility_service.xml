@@ -6,4 +6,4 @@
     android:notificationTimeout="150"
     android:canRetrieveWindowContent="true"
     android:description="@string/myassist_accessibility_description"
-    android:settingsActivity="com.myapk.assistant.MainActivity" />
+    android:settingsActivity="com.myapk.assistant.KeyboardSetupActivity" />
