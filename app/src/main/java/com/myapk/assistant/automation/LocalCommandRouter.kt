@@ -10,6 +10,7 @@ sealed interface AssistantCommand {
     data class ComposeSms(val phoneNumber: String?, val message: String?) : AssistantCommand
     data object OpenCalendar : AssistantCommand
     data object OpenSecretary : AssistantCommand
+    data object OpenPhoneControl : AssistantCommand
     data class SetAlarm(val hour: Int, val minute: Int, val label: String?) : AssistantCommand
     data object OpenWifiSettings : AssistantCommand
     data object OpenBluetoothSettings : AssistantCommand
@@ -38,7 +39,19 @@ object LocalCommandRouter {
             text.contains("कैलेंडर खोल")) {
             return ParsedAssistantCommand(AssistantCommand.OpenCalendar, CommandRisk.REVERSIBLE)
         }
-        if (text.contains("secretary") || text.contains("सेक्रेटरी") || text.contains("personal assistant")) {
+        if (text.contains("phone control") || text.contains("control center") ||
+            text.contains("torch") || text.contains("flashlight") || text.contains("hotspot") ||
+            text.contains("airplane mode") || text.contains("brightness") || text.contains("volume") ||
+            text.contains("location settings") || text.contains("do not disturb") ||
+            text.contains("battery saver") || text.contains("पेयर") || text.contains("डिवाइस जोड़") ||
+            text.contains("टॉर्च") || text.contains("फ्लैशलाइट") || text.contains("हॉटस्पॉट") ||
+            text.contains("ब्राइटनेस") || text.contains("वॉल्यूम")) {
+            return ParsedAssistantCommand(AssistantCommand.OpenPhoneControl, CommandRisk.REVERSIBLE)
+        }
+        if (text.contains("secretary") || text.contains("सेक्रेटरी") || text.contains("personal assistant") ||
+            text.contains("schedule meeting") || text.contains("create meeting") ||
+            text.contains("set reminder") || text.contains("create reminder") ||
+            text.contains("याद दिलाओ") || text.contains("मीटिंग") || text.contains("रिमाइंडर")) {
             return ParsedAssistantCommand(AssistantCommand.OpenSecretary, CommandRisk.REVERSIBLE)
         }
         if (text.contains("bluetooth") || text.contains("ब्लूटूथ")) {
