@@ -120,7 +120,7 @@ class MainActivity : Activity() {
                     content.addView(TextView(this).apply { text = "Knowledge Studio"; textSize = 22f; setPadding(0,12,0,8) })
                     content.addView(TextView(this).apply { text = "Private documents stored on this phone"; textSize = 14f })
                     content.addView(button("＋ Add PDF / DOCX / TXT / image") { chooseKnowledgeDocuments() })
-                    val docs = knowledgeDir.listFiles()?.filter { it.isFile }?.sortedByDescending { it.lastModified() }.orEmpty()
+                    val docs = knowledgeDir.listFiles()?.filter { it.isFile && !it.name.endsWith(".partial") }?.sortedByDescending { it.lastModified() }.orEmpty()
                     content.addView(TextView(this).apply { text = "${docs.size} saved document(s)"; textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setPadding(0,14,0,8) })
                     val knowledgeQuery = EditText(this).apply {
                         hint = "Search your saved Acts, rules and documents…"
@@ -190,7 +190,7 @@ class MainActivity : Activity() {
                                         val text = extracted.getOrThrow()
                                         android.app.AlertDialog.Builder(this@MainActivity)
                                             .setTitle("Local extraction • " + file.name)
-                                            .setMessage(if (text.isBlank()) "No readable text found." else text)
+                                            .setMessage(if (text.isBlank()) "No readable text found." else text.take(20_000) + if (text.length > 20_000) "\\n\\n[Preview shortened. Use local search to retrieve relevant passages.]" else "")
                                             .setPositiveButton("Close", null).show()
                                     } else {
                                         android.app.AlertDialog.Builder(this@MainActivity)
