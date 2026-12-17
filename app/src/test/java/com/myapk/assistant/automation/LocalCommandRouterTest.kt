@@ -31,6 +31,8 @@ class LocalCommandRouterTest {
         assertEquals(AssistantCommand.OpenPhoneControl("turn on torch"), LocalCommandRouter.parse("turn on torch")?.command)
         assertEquals(AssistantCommand.OpenPhoneControl("open phone control center"), LocalCommandRouter.parse("open phone control center")?.command)
         assertEquals(AssistantCommand.OpenPhoneControl("पेयर नया डिवाइस"), LocalCommandRouter.parse("पेयर नया डिवाइस")?.command)
+        assertEquals(AssistantCommand.OpenPhoneControl("connect new device"), LocalCommandRouter.parse("connect new device")?.command)
+        assertEquals(AssistantCommand.OpenPhoneControl("turn off flashlight"), LocalCommandRouter.parse("turn off flashlight")?.command)
         assertEquals(AssistantCommand.OpenSecretary, LocalCommandRouter.parse("schedule meeting")?.command)
         assertEquals(AssistantCommand.OpenSecretary, LocalCommandRouter.parse("मुझे रिमाइंडर सेट करना है")?.command)
     }
