@@ -241,6 +241,14 @@ class MainActivity : Activity() {
                         text = speechStatusMessage()
                     }
                     content.addView(micStatusView)
+                    content.addView(button("Use dictated text as instruction") {
+                        val dictated = editor.text.toString().trim()
+                        if (dictated.isBlank()) toast("Dictate an instruction first.")
+                        else {
+                            commandInput.setText(dictated.take(1000))
+                            toast("Instruction filled in. Review it before running.")
+                        }
+                    })
                     ttsStatusView = TextView(this).apply {
                         textSize = 12f; setTextColor(Color.rgb(75,85,100))
                         setPadding(dp(12), dp(10), dp(12), dp(10))
