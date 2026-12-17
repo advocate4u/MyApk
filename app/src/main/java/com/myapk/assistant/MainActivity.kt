@@ -222,6 +222,12 @@ class MainActivity : Activity() {
                         background = MyAssistDesign.fieldBackground(this@MainActivity)
                         setPadding(dp(12), dp(8), dp(12), dp(8))
                     }
+                    language.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+                        override fun onNothingSelected(parent: android.widget.AdapterView<*>?) = Unit
+                        override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                            updateTtsStatus()
+                        }
+                    }
                     content.addView(language, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(8); bottomMargin = dp(8) })
                     editor = EditText(this).apply {
                         hint = "Speak or type here…"
@@ -1064,11 +1070,11 @@ class MainActivity : Activity() {
         }
         val engineName = engine.defaultEngine ?: "System default"
         val locale = selectedTtsLocale()
-        val offlineVoice = engine.voices?.firstOrNull {
-            it.locale.language == locale.language &&
-                (it.locale.country.isEmpty() || it.locale.country == locale.country) &&
-                !it.isNetworkConnectionRequired
+        val offlineVoices = engine.voices.orEmpty().filter {
+            it.locale.language == locale.language && !it.isNetworkConnectionRequired
         }
+        val offlineVoice = offlineVoices.firstOrNull { it.locale.country == locale.country }
+            ?: offlineVoices.firstOrNull()
         view.text = if (offlineVoice != null) {
             "Phone TTS: $engineName • ${offlineVoice.locale.displayName} • installed/offline voice available"
         } else {
