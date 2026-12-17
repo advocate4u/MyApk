@@ -79,6 +79,7 @@ object RtiDraftBuilder {
             appendLine("Local reference material consulted (verify the original document before filing):")
             sources.forEachIndexed { index, source ->
                 appendLine("${index + 1}. ${source.sourceName}${source.pageNumber?.let { ", page $it" }.orEmpty()}")
+                appendLine("   Extract: ${source.text.replace(Regex("\\s+"), " ").take(280)}")
             }
         }
         appendLine()
@@ -127,6 +128,7 @@ object RtiDraftBuilder {
             appendLine("स्थानीय संदर्भ सामग्री (दाखिल करने से पहले मूल दस्तावेज़ से सत्यापित करें):")
             sources.forEachIndexed { index, source ->
                 appendLine("${index + 1}. ${source.sourceName}${source.pageNumber?.let { ", पृष्ठ $it" }.orEmpty()}")
+                appendLine("   अंश: ${source.text.replace(Regex("\\s+"), " ").take(280)}")
             }
         }
         appendLine()
