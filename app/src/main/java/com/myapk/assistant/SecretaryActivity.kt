@@ -31,6 +31,7 @@ class SecretaryActivity : Activity() {
     private var eventTitle: EditText? = null
     private var eventLocation: EditText? = null
     private var eventNotes: EditText? = null
+    private var eventDateTimeLabel: TextView? = null
     private var selectedStart = Calendar.getInstance().apply { add(Calendar.HOUR_OF_DAY, 1); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -69,6 +70,14 @@ class SecretaryActivity : Activity() {
         eventLocation = field(content, "Location (optional)")
         eventNotes = field(content, "Notes (optional)", 3)
         content.addView(action("Choose date and time") { chooseEventDateTime() })
+        eventDateTimeLabel = TextView(this).apply {
+            textSize = 13f
+            setTextColor(ink)
+            setPadding(dp(12), dp(8), dp(12), dp(8))
+            background = MyAssistDesign.cardBackground(this@SecretaryActivity)
+        }
+        content.addView(eventDateTimeLabel)
+        updateEventDateTimeLabel()
         content.addView(action("Create calendar event / reminder") { createCalendarEvent() })
         content.addView(action("Open calendar") {
             launch(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR), "No calendar app is available.")
@@ -148,7 +157,10 @@ class SecretaryActivity : Activity() {
         DatePickerDialog(this, { _, year, month, day ->
             TimePickerDialog(this, { _, hour, minute ->
                 selectedStart.set(year, month, day, hour, minute, 0)
-                toast("Event time: " + android.text.format.DateFormat.format("EEE, dd MMM yyyy • HH:mm", selectedStart))
+                selectedStart.set(Calendar.SECOND, 0)
+                selectedStart.set(Calendar.MILLISECOND, 0)
+                updateEventDateTimeLabel()
+                toast("Event time updated.")
             }, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), true).show()
         }, now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH)).show()
     }
@@ -157,6 +169,10 @@ class SecretaryActivity : Activity() {
         val title = eventTitle?.text?.toString()?.trim().orEmpty()
         if (title.isBlank()) { toast("Enter a meeting or reminder title."); return }
         val begin = selectedStart.timeInMillis
+        if (begin < System.currentTimeMillis()) {
+            toast("Choose a future date and time for this event.")
+            return
+        }
         val end = begin + 60L * 60L * 1000L
         val intent = Intent(Intent.ACTION_INSERT).setData(CalendarContract.Events.CONTENT_URI)
             .putExtra(CalendarContract.Events.TITLE, title)
@@ -165,6 +181,11 @@ class SecretaryActivity : Activity() {
             .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin)
             .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end)
         launch(intent, "No calendar app can create this event.")
+    }
+
+    private fun updateEventDateTimeLabel() {
+        val formatted = android.text.format.DateFormat.format("EEE, dd MMM yyyy • HH:mm", selectedStart)
+        eventDateTimeLabel?.text = "Selected start: $formatted | Duration: 1 hour (changeable in your calendar app)"
     }
 
     private fun setAlarm() {
