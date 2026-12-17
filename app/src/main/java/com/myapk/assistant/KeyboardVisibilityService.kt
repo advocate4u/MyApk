@@ -120,4 +120,10 @@ class KeyboardVisibilityService : AccessibilityService() {
                 .putExtra(EdgeHandleService.EXTRA_KEYBOARD_VISIBLE, visible)
         )
     }
+
+    companion object {
+        const val ACTION_INSERT_TEXT = "com.myapk.assistant.INSERT_TEXT_AT_CURSOR"
+        const val EXTRA_INSERT_TEXT = "com.myapk.assistant.EXTRA_INSERT_TEXT"
+        private const val MAX_INSERT_CHARS = 50_000
+    }
 }
