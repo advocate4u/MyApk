@@ -113,10 +113,11 @@ object DocumentTextExtractor {
         ZipInputStream(FileInputStream(file)).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
-                if (!entry.isDirectory && (entry.name == "word/document.xml" ||
+                if (!entry.isDirectory) {
+                    val shouldKeep = entry.name == "word/document.xml" ||
                         entry.name == "xl/sharedStrings.xml" ||
-                        entry.name.matches(Regex("xl/worksheets/sheet[0-9]+\\.xml")))) {
-                    val output = ByteArrayOutputStream()
+                        entry.name.matches(Regex("xl/worksheets/sheet[0-9]+\\.xml"))
+                    val output = if (shouldKeep) ByteArrayOutputStream() else null
                     val buffer = ByteArray(8192)
                     var entryBytes = 0
                     while (true) {
@@ -127,9 +128,9 @@ object DocumentTextExtractor {
                         require(entryBytes <= MAX_ZIP_ENTRY_BYTES && totalBytes <= MAX_ZIP_TOTAL_BYTES) {
                             "Office document expands beyond the safe extraction limit."
                         }
-                        output.write(buffer, 0, count)
+                        output?.write(buffer, 0, count)
                     }
-                    entries[entry.name] = output.toString(StandardCharsets.UTF_8.name())
+                    if (output != null) entries[entry.name] = output.toString(StandardCharsets.UTF_8.name())
                 }
                 zip.closeEntry()
             }
