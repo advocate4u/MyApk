@@ -30,6 +30,25 @@ class DocumentTextExtractorTest {
         } finally { file.delete() }
     }
 
+    @Test fun extractsXlsxSharedAndInlineCellTextLocally() {
+        val file = File.createTempFile("myassist-", ".xlsx")
+        try {
+            ZipOutputStream(file.outputStream()).use { zip ->
+                zip.putNextEntry(ZipEntry("xl/sharedStrings.xml"))
+                zip.write("""<?xml version="1.0"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>RTI Act</t></si><si><t>Section 6</t></si></sst>""".toByteArray())
+                zip.closeEntry()
+                zip.putNextEntry(ZipEntry("xl/worksheets/sheet1.xml"))
+                zip.write("""<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1" t="s"><v>1</v></c></row><row r="2"><c r="A2" t="inlineStr"><is><t>Hindi / English</t></is></c><c r="B2"><v>42</v></c></row></sheetData></worksheet>""".toByteArray())
+                zip.closeEntry()
+            }
+            val extracted = DocumentTextExtractor.extract(file)
+            assertTrue(extracted.contains("RTI Act"))
+            assertTrue(extracted.contains("Section 6"))
+            assertTrue(extracted.contains("Hindi / English"))
+            assertTrue(extracted.contains("42"))
+        } finally { file.delete() }
+    }
+
     @Test fun pdfExtractionIsClearlyNotClaimedAsAvailable() {
         val file = File.createTempFile("myassist-", ".pdf")
         try {
