@@ -40,6 +40,7 @@ class MainActivity : Activity() {
     private val speechModels by lazy { SpeechModelStore(this) }
     private val speechModelRequestCode = 2402
     private val knowledgeRequestCode = 2403
+    private var selectedTab = "Home"
     private val knowledgeDir by lazy { File(filesDir, "knowledge-documents").apply { mkdirs() } }
     private var tts: TextToSpeech? = null
     private var ttsReady = false
@@ -94,6 +95,7 @@ class MainActivity : Activity() {
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val scroll = ScrollView(this).apply { addView(content) }
         fun show(tab: String) {
+            selectedTab = tab
             content.removeAllViews()
             content.addView(TextView(this).apply { text = "MyAssist"; textSize = 26f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.rgb(25,45,75)) })
             when (tab) {
@@ -113,7 +115,7 @@ class MainActivity : Activity() {
         val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         listOf("Home","Assistant","Knowledge","Settings").forEach { tab -> nav.addView(button(tab) { show(tab) }, LinearLayout.LayoutParams(0,54,1f)) }
         root.addView(nav); setContentView(root)
-        show(if (intent?.action == Intent.ACTION_PROCESS_TEXT || intent?.getStringExtra(EdgeHandleService.EXTRA_QUICK_ACTION) != null) "Assistant" else "Home")
+        show(if (intent?.action == Intent.ACTION_PROCESS_TEXT || intent?.getStringExtra(EdgeHandleService.EXTRA_QUICK_ACTION) != null) "Assistant" else selectedTab)
     }
     private fun chooseKnowledgeDocuments() { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "*/*"; putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/pdf","application/vnd.openxmlformats-officedocument.wordprocessingml.document","text/plain","image/*")); putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true); addCategory(Intent.CATEGORY_OPENABLE) },knowledgeRequestCode) }
 
@@ -307,7 +309,7 @@ class MainActivity : Activity() {
                     val ok = outcomes.count { it.isSuccess }
                     val failed = outcomes.size - ok
                     toast("$ok document(s) saved locally" + if (failed > 0) "; $failed failed" else "")
-                    if (intent?.getStringExtra("myassist.open_tab") == "Knowledge") buildUi()
+                    if (selectedTab == "Knowledge") buildUi()
                 }
             }
             return
