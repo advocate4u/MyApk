@@ -64,7 +64,7 @@ class MainActivity : Activity() {
     private var voiceCommandMode = false
     private var pendingContactInstruction: String? = null
     private var ttsStatusView: TextView? = null
-    private val languages = listOf("English (India)" to "en-IN", "हिन्दी (भारत)" to "hi-IN")
+    private val languages = listOf("Auto detect" to "auto", "हिन्दी (भारत)" to "hi-IN", "English (India)" to "en-IN")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -1065,7 +1065,7 @@ class MainActivity : Activity() {
                     updateMicUi("Transcribing locally…")
                     toast("Transcribing on this phone…")
                 }
-                val lang = if (language.selectedItemPosition == 1) "hi" else "en"
+                val lang = when (language.selectedItemPosition) { 0 -> "auto"; 1 -> "hi"; else -> "en" }
                 val result = WhisperNative.transcribe(model.file.absolutePath, pcm, lang)
                 runOnUiThread {
                     if (result.startsWith("ERROR:")) {
