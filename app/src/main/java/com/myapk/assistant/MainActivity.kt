@@ -640,6 +640,27 @@ class MainActivity : Activity() {
         cm.setPrimaryClip(ClipData.newPlainText("Assistant text", editor.text))
         toast("Copied")
     }
+    private fun previewAndInsertAtCursor() {
+        val draft = editor.text.toString()
+        if (draft.isBlank()) {
+            toast("Write or dictate a draft first.")
+            return
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Preview before inserting")
+            .setMessage(draft.take(12_000) + if (draft.length > 12_000) "\n\n[Preview shortened]" else "" +
+                "\n\nOn confirmation, MyAssist returns to the previous app and pastes into its focused editable field. The draft replaces the current clipboard. MyAssist does not read the field's existing text.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Insert at cursor") { _, _ ->
+                val request = Intent(com.myapk.assistant.KeyboardVisibilityService.ACTION_INSERT_TEXT)
+                    .setPackage(packageName)
+                    .putExtra(com.myapk.assistant.KeyboardVisibilityService.EXTRA_INSERT_TEXT, draft)
+                finish()
+                android.os.Handler(mainLooper).postDelayed({ sendBroadcast(request) }, 700)
+            }
+            .show()
+    }
+
     private fun applyToField() {
         setResult(Activity.RESULT_OK, Intent().putExtra(Intent.EXTRA_PROCESS_TEXT, editor.text.toString()))
         finish()
