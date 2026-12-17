@@ -16,10 +16,6 @@ TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 command -v adb >/dev/null || { echo "FAIL: Android platform-tools (adb) are required." >&2; exit 3; }
-command -v apkanalyzer >/dev/null || {
-  echo "FAIL: apkanalyzer must be on PATH (install Android SDK command-line tools)." >&2
-  exit 3
-}
 
 if [[ -n "${ADB_SERIAL:-}" ]]; then
   DEVICE="$ADB_SERIAL"
