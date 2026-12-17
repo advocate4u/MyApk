@@ -24,9 +24,9 @@ import android.graphics.Typeface
  * own system panels; MyAssist never claims a setting changed merely because a panel opened.
  */
 class PhoneControlActivity : Activity() {
-    private val bg = Color.rgb(246, 248, 251)
-    private val ink = Color.rgb(25, 45, 75)
-    private val muted = Color.rgb(92, 105, 123)
+    private val bg = MyAssistDesign.PAGE
+    private val ink = MyAssistDesign.INK
+    private val muted = MyAssistDesign.MUTED
     private var torchOn = false
     private var torchCameraId: String? = null
     private var torchStatus: TextView? = null
@@ -54,13 +54,29 @@ class PhoneControlActivity : Activity() {
         window.statusBarColor = MyAssistDesign.PAGE
         window.navigationBarColor = MyAssistDesign.PAGE
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(16, 10, 16, 8); setBackgroundColor(MyAssistDesign.PAGE) }
-        val scrollContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(2, 8, 2, 14) }
-        val scroll = ScrollView(this).apply { addView(scrollContent) }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+            setBackgroundColor(MyAssistDesign.PAGE)
+            setOnApplyWindowInsetsListener { view, insets ->
+                val bars = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+                    insets.getInsets(android.view.WindowInsets.Type.systemBars())
+                else null
+                view.setPadding(
+                    (bars?.left ?: insets.systemWindowInsetLeft) + dp(18),
+                    (bars?.top ?: insets.systemWindowInsetTop) + dp(8),
+                    (bars?.right ?: insets.systemWindowInsetRight) + dp(18),
+                    (bars?.bottom ?: insets.systemWindowInsetBottom) + dp(8)
+                )
+                insets
+            }
+        }
+        val scrollContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(2, 8, 2, dp(18)) }
+        val scroll = ScrollView(this).apply { clipToPadding = false; overScrollMode = View.OVER_SCROLL_NEVER; addView(scrollContent) }
         scrollContent.addView(TextView(this).apply {
             text = "Phone Control Center"
-            textSize = 25f
-            typeface = Typeface.DEFAULT_BOLD
+            textSize = 28f
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
             setTextColor(ink)
         })
         scrollContent.addView(TextView(this).apply {
@@ -172,11 +188,11 @@ class PhoneControlActivity : Activity() {
     private fun card(parent: LinearLayout, title: String, description: String, vararg actions: Pair<String, () -> Unit>) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(16, 14, 16, 14)
+            setPadding(dp(18), dp(16), dp(18), dp(16))
             background = MyAssistDesign.cardBackground(this@PhoneControlActivity)
         }
-        box.addView(TextView(this).apply { text = title; textSize = 16f; typeface = Typeface.DEFAULT_BOLD; setTextColor(ink) })
-        box.addView(TextView(this).apply { text = description; textSize = 12f; setTextColor(muted); setPadding(0, 4, 0, 8) })
+        box.addView(TextView(this).apply { text = title; textSize = 17f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); setTextColor(ink) })
+        box.addView(TextView(this).apply { text = description; textSize = 13f; setTextColor(muted); setPadding(0, dp(6), 0, dp(10)) })
         actions.forEach { (label, action) -> box.addView(actionButton(label, action)) }
         val lp = LinearLayout.LayoutParams(-1, -2)
         lp.bottomMargin = 10
@@ -191,7 +207,7 @@ class PhoneControlActivity : Activity() {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(ink)
             background = MyAssistDesign.buttonBackground(this@PhoneControlActivity)
-            minHeight = 48
+            minHeight = dp(50)
             setOnClickListener { action() }
         }
 
