@@ -3,6 +3,10 @@ package com.myapk.assistant
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Intent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
 
@@ -13,6 +17,13 @@ import android.view.accessibility.AccessibilityWindowInfo
  * The service sends a boolean signal to the floating overlay service.
  */
 class KeyboardVisibilityService : AccessibilityService() {
+    private val queryReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == EdgeHandleService.ACTION_QUERY_KEYBOARD_VISIBILITY) {
+                publishKeyboardVisibility()
+            }
+        }
+    }
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -24,6 +35,12 @@ class KeyboardVisibilityService : AccessibilityService() {
             flags = AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
             notificationTimeout = 150
         }
+        ContextCompat.registerReceiver(
+            this,
+            queryReceiver,
+            IntentFilter(EdgeHandleService.ACTION_QUERY_KEYBOARD_VISIBILITY),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
         publishKeyboardVisibility()
     }
 
@@ -32,10 +49,12 @@ class KeyboardVisibilityService : AccessibilityService() {
     }
 
     override fun onInterrupt() {
-        publishVisibility(false)
+        // Re-evaluate actual window state instead of assuming the keyboard closed.
+        publishKeyboardVisibility()
     }
 
     override fun onDestroy() {
+        runCatching { unregisterReceiver(queryReceiver) }
         publishVisibility(false)
         super.onDestroy()
     }

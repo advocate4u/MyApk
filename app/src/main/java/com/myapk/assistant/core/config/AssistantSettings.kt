@@ -122,5 +122,3 @@ data class AssistantSettings(
         }
     }
 }
-    }
-}

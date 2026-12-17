@@ -105,7 +105,7 @@
 5. Add instrumented tests for real Android Keystore invalidation and SQLCipher persistence on-device.
 6. Verify runtime behaviour, overlay permissions, battery use, thermal response and data migration on the actual Samsung Galaxy S21 FE.
 
-**Phase boundary:** Phase 0 and Phase 1 foundations are committed and CI-verified. Phase 2 has not started.
+**Phase boundary:** Phase 0 and Phase 1 foundations are committed. Phase 2 speech work is in progress; refer to the speech sections above and the current Actions run for validation.
 
 
 ## Keyboard-aware floating assistant — implementation in progress
@@ -113,9 +113,9 @@
 | Capability | Status | Source file path and class |
 |---|---|---|
 | Separate movable floating A button | Existing prototype | `app/src/main/java/com/myapk/assistant/EdgeHandleService.kt` — `EdgeHandleService` |
-| Detect Android input-method window | Implemented; CI/device verification pending | `app/src/main/java/com/myapk/assistant/KeyboardVisibilityService.kt` — `KeyboardVisibilityService` |
+| Detect Android input-method window | Implemented; CI/device verification pending; supports state re-query | `app/src/main/java/com/myapk/assistant/KeyboardVisibilityService.kt` — `KeyboardVisibilityService` |
 | Show floating button when keyboard opens | Implemented; CI/device verification pending | `app/src/main/java/com/myapk/assistant/EdgeHandleService.kt` — `showHandle()`, keyboard visibility receiver |
-| Hide floating button when keyboard closes | Implemented; CI/device verification pending | `app/src/main/java/com/myapk/assistant/EdgeHandleService.kt` — `removeHandle()`, keyboard visibility receiver |
+| Hide floating button and close panel when keyboard closes | Implemented; CI/device verification pending | `app/src/main/java/com/myapk/assistant/EdgeHandleService.kt` — `removeHandle()`, keyboard visibility receiver |
 | Expand panel only after explicit tap | Existing behaviour retained; never auto-expands | `app/src/main/java/com/myapk/assistant/EdgeHandleService.kt` — `togglePanel()` |
 | Accessibility opt-in and disclosure | Implemented; CI/device verification pending | `app/src/main/AndroidManifest.xml`; `app/src/main/res/xml/myassist_accessibility_service.xml`; `app/src/main/res/values/strings.xml`; `MainActivity.promptForKeyboardDetection()` |
 

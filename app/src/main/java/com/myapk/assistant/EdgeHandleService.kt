@@ -35,7 +35,10 @@ class EdgeHandleService : Service() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action != ACTION_KEYBOARD_VISIBILITY_CHANGED) return
             keyboardVisible = intent.getBooleanExtra(EXTRA_KEYBOARD_VISIBLE, false)
-            if (keyboardVisible) showHandle() else removeHandle()
+            if (keyboardVisible) showHandle() else {
+                removePanel()
+                removeHandle()
+            }
         }
     }
 
@@ -60,6 +63,9 @@ class EdgeHandleService : Service() {
             filter,
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
+        // Ask the accessibility service for its current state; its initial callback may
+        // have happened before this receiver was registered.
+        sendBroadcast(Intent(ACTION_QUERY_KEYBOARD_VISIBILITY).setPackage(packageName))
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -122,8 +128,9 @@ class EdgeHandleService : Service() {
                     val dx = (event.rawX - touchX).toInt()
                     val dy = (event.rawY - touchY).toInt()
                     if (kotlin.math.abs(dx) > 8 || kotlin.math.abs(dy) > 8) dragged = true
-                    params.x = (startX - dx).coerceAtLeast(0)
-                    params.y = (startY + dy).coerceAtLeast(0)
+                    val metrics = resources.displayMetrics
+                    params.x = (startX - dx).coerceIn(0, (metrics.widthPixels - view.width).coerceAtLeast(0))
+                    params.y = (startY + dy).coerceIn(0, (metrics.heightPixels - view.height).coerceAtLeast(0))
                     windowManager?.updateViewLayout(view, params)
                     panelParams?.let { p ->
                         p.y = params.y
@@ -281,6 +288,7 @@ class EdgeHandleService : Service() {
     companion object {
         const val ACTION_STOP = "com.myapk.assistant.STOP_EDGE_HANDLE"
         const val ACTION_KEYBOARD_VISIBILITY_CHANGED = "com.myapk.assistant.KEYBOARD_VISIBILITY_CHANGED"
+        const val ACTION_QUERY_KEYBOARD_VISIBILITY = "com.myapk.assistant.QUERY_KEYBOARD_VISIBILITY"
         const val EXTRA_KEYBOARD_VISIBLE = "keyboard_visible"
         const val EXTRA_QUICK_ACTION = "com.myapk.assistant.QUICK_ACTION"
         const val ACTION_DICTATE = "dictate"
