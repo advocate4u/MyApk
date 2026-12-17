@@ -105,13 +105,37 @@ class MainActivity : Activity() {
     }
 
     private fun buildUi() {
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(22, 28, 22, 16); setBackgroundColor(Color.rgb(246,248,251)) }
+        window.statusBarColor = Color.rgb(243, 246, 251)
+        window.navigationBarColor = Color.rgb(243, 246, 251)
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(18, 12, 18, 10); setBackgroundColor(Color.rgb(243,246,251)) }
+        val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(4, 8, 4, 14) }
+        val logo = ImageView(this).apply { setImageResource(R.drawable.myassist_logo); scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = "MyAssist logo" }
+        header.addView(logo, LinearLayout.LayoutParams(46, 46))
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(12, 0, 0, 0) }
+        brand.addView(TextView(this).apply { text = "MyAssist"; textSize = 21f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.rgb(25,45,75)) })
+        brand.addView(TextView(this).apply { text = "YOUR PRIVATE ON-DEVICE ASSISTANT"; textSize = 9f; letterSpacing = 0.08f; setTextColor(Color.rgb(105,119,139)) })
+        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        root.addView(header)
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val scroll = ScrollView(this).apply { addView(content) }
+        val scroll = ScrollView(this).apply { clipToPadding = false; setPadding(0, 0, 0, 8); addView(content) }
+        var navView: LinearLayout? = null
         fun show(tab: String) {
             selectedTab = tab
+            navView?.let { bar ->
+                for (index in 0 until bar.childCount) {
+                    val item = bar.getChildAt(index) as? Button ?: continue
+                    val active = item.tag == tab
+                    item.backgroundTintList = android.content.res.ColorStateList.valueOf(if (active) Color.rgb(224,235,250) else Color.TRANSPARENT)
+                    item.setTextColor(if (active) Color.rgb(25,76,135) else Color.rgb(104,116,134))
+                }
+            }
             content.removeAllViews()
-            content.addView(TextView(this).apply { text = "MyAssist"; textSize = 26f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.rgb(25,45,75)) })
+            content.addView(TextView(this).apply {
+                text = when (tab) { "Home" -> "Good day"; "Assistant" -> "Assistant"; "Knowledge" -> "Knowledge Studio"; else -> "Settings" }
+                textSize = 25f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.rgb(25,45,75))
+                setPadding(2, 8, 2, 4)
+            })
             when (tab) {
                 "Home" -> {
                     content.addView(TextView(this).apply {
@@ -363,10 +387,16 @@ class MainActivity : Activity() {
         }
         backToHome = { show("Home") }
         root.addView(scroll, LinearLayout.LayoutParams(-1,0,1f))
-        val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        listOf("Home" to "⌂ Home", "Assistant" to "✎ Assist", "Knowledge" to "▤ Library", "Settings" to "⚙ Settings").forEach { (tab, label) ->
-            nav.addView(button(label) { show(tab) }, LinearLayout.LayoutParams(0, 54, 1f))
+        val nav = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(4, 6, 4, 4); background = MyAssistDesign.navBackground(this@MainActivity) }
+        listOf("Home" to "⌂\nHome", "Assistant" to "✎\nAssist", "Knowledge" to "▤\nLibrary", "Settings" to "⚙\nSettings").forEach { (tab, label) ->
+            val item = button(label) { show(tab) }.apply {
+                tag = tab; textSize = 10f; minHeight = 52; maxLines = 2; gravity = Gravity.CENTER
+                backgroundTintList = android.content.res.ColorStateList.valueOf(if (selectedTab == tab) Color.rgb(224,235,250) else Color.TRANSPARENT)
+                setTextColor(if (selectedTab == tab) Color.rgb(25,76,135) else Color.rgb(104,116,134))
+            }
+            nav.addView(item, LinearLayout.LayoutParams(0, 56, 1f))
         }
+        navView = nav
         root.addView(nav); setContentView(root)
         show(if (intent?.action == Intent.ACTION_PROCESS_TEXT || intent?.getStringExtra(EdgeHandleService.EXTRA_QUICK_ACTION) != null) "Assistant" else selectedTab)
     }
@@ -542,13 +572,12 @@ class MainActivity : Activity() {
 
     private fun weight() = LinearLayout.LayoutParams(0, 52, 1f).apply { setMargins(3, 5, 3, 5) }
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
-        text = label
-        isAllCaps = false
-        textSize = 14f
-        setTextColor(Color.rgb(28, 52, 82))
-        backgroundTintList = android.content.res.ColorStateList.valueOf(Color.rgb(229, 237, 247))
-        minHeight = 48
-        setPadding(14, 10, 14, 10)
+        text = label; isAllCaps = false; textSize = 14f
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        setTextColor(Color.rgb(31, 68, 111))
+        background = MyAssistDesign.buttonBackground(this@MainActivity)
+        minHeight = 50; elevation = 1.5f; setPadding(16, 10, 16, 10)
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 5; bottomMargin = 5 }
         setOnClickListener { action() }
     }
 
