@@ -59,6 +59,7 @@ class MainActivity : Activity() {
     private val knowledgeDir by lazy { File(filesDir, "knowledge-documents").apply { mkdirs() } }
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private var pendingSpeakAfterInit = false
     private var ttsStatusView: TextView? = null
     private val languages = listOf("English (India)" to "en-IN", "हिन्दी (भारत)" to "hi-IN")
 
@@ -77,7 +78,13 @@ class MainActivity : Activity() {
             ttsReady = status == TextToSpeech.SUCCESS
             runOnUiThread {
                 updateTtsStatus()
-                if (!ttsReady) toast("The phone's selected text-to-speech engine could not start. Check system TTS settings.")
+                if (!ttsReady) {
+                    pendingSpeakAfterInit = false
+                    toast("The phone's selected text-to-speech engine could not start. Check system TTS settings.")
+                } else if (pendingSpeakAfterInit) {
+                    pendingSpeakAfterInit = false
+                    speakText()
+                }
             }
         }
         if (intent?.action == Intent.ACTION_PROCESS_TEXT) {
@@ -115,7 +122,25 @@ class MainActivity : Activity() {
         window.statusBarColor = Color.rgb(243, 246, 251)
         window.navigationBarColor = Color.rgb(243, 246, 251)
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(18, 12, 18, 10); setBackgroundColor(Color.rgb(243,246,251)) }
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(12), dp(18), dp(10))
+            setBackgroundColor(Color.rgb(243,246,251))
+            // Android 15+ enforces edge-to-edge for targetSdk 35. Keep the header and
+            // bottom tab bar inside the system-bar/gesture insets on Samsung One UI too.
+            setOnApplyWindowInsetsListener { view, insets ->
+                val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars())
+                val ime = insets.getInsets(android.view.WindowInsets.Type.ime())
+                view.setPadding(
+                    bars.left + dp(18),
+                    bars.top + dp(12),
+                    bars.right + dp(18),
+                    maxOf(bars.bottom, ime.bottom) + dp(10)
+                )
+                insets
+            }
+        }
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; setPadding(4, 8, 4, 14) }
         val logo = ImageView(this).apply { setImageResource(R.drawable.myassist_logo); scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = "MyAssist logo" }
         header.addView(logo, LinearLayout.LayoutParams(46, 46))
@@ -483,7 +508,9 @@ class MainActivity : Activity() {
             nav.addView(item, LinearLayout.LayoutParams(0, 56, 1f))
         }
         navView = nav
-        root.addView(nav); setContentView(root)
+        root.addView(nav)
+        setContentView(root)
+        root.requestApplyInsets()
         val requestedTab = intent?.getStringExtra("myassist_open_tab")
         val validTabs = setOf("Home", "Assistant", "Knowledge", "Settings")
         show(requestedTab?.takeIf { it in validTabs }
@@ -943,7 +970,7 @@ class MainActivity : Activity() {
                     toast("Transcribing on this phone…")
                 }
                 val lang = if (language.selectedItemPosition == 1) "hi" else "en"
-                val result = WhisperNative.nativeTranscribe(model.file.absolutePath, pcm, lang)
+                val result = WhisperNative.transcribe(model.file.absolutePath, pcm, lang)
                 runOnUiThread {
                     if (result.startsWith("ERROR:")) {
                         updateMicUi("Transcription failed. Check the model and available memory.")
@@ -959,11 +986,12 @@ class MainActivity : Activity() {
                         toast("Offline transcription complete.")
                     }
                 }
-            } catch (error: Exception) {
+            } catch (error: Throwable) {
+                android.util.Log.e("MyAssistSpeech", "Offline dictation failed", error)
                 runOnUiThread {
                     if (listening) {
-                        updateMicUi("Dictation stopped or unavailable. Tap the microphone to retry.")
-                        toast("Offline dictation: ${error.message ?: "unable to record"}")
+                        updateMicUi("Dictation unavailable. Check the imported model, native runtime and microphone permission.")
+                        toast("Offline dictation: ${error.message ?: error.javaClass.simpleName}")
                     }
                 }
             } finally {
@@ -1045,15 +1073,16 @@ class MainActivity : Activity() {
     private fun speakText() {
         val engine = tts
         if (!ttsReady || engine == null) {
-            toast("Waiting for the phone's installed text-to-speech engine.")
+            pendingSpeakAfterInit = true
+            toast("Preparing the phone's installed text-to-speech engine. Your read-aloud request will start when it is ready.")
             return
         }
         val locale = selectedTtsLocale()
-        val voice = engine.voices?.firstOrNull {
-            it.locale.language == locale.language &&
-                (it.locale.country.isEmpty() || it.locale.country == locale.country) &&
-                !it.isNetworkConnectionRequired
+        val availableVoices = engine.voices.orEmpty().filter {
+            it.locale.language == locale.language && !it.isNetworkConnectionRequired
         }
+        val voice = availableVoices.firstOrNull { it.locale.country == locale.country }
+            ?: availableVoices.firstOrNull()
         if (voice == null) {
             updateTtsStatus()
             toast("No matching installed offline voice. Install/download it in the phone's TTS settings; MyAssist will not use an online voice.")
