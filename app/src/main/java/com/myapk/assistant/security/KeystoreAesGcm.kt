@@ -14,7 +14,10 @@ import java.io.OutputStream
 /** Non-exportable AES-256-GCM key protected by Android Keystore. */
 class KeystoreAesGcm(private val alias: String = "myassist_local_data_v1") {
  private val store: KeyStore get() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
- private fun existingKey(): SecretKey =\n  (store.getKey(alias, null) as? SecretKey)\n   ?: throw IllegalStateException("Encryption key is unavailable; encrypted data has been preserved.")\n private fun key(): SecretKey {
+ private fun existingKey(): SecretKey =
+  (store.getKey(alias, null) as? SecretKey)
+   ?: throw IllegalStateException("Encryption key is unavailable; encrypted data has been preserved.")
+ private fun key(): SecretKey {
   (store.getKey(alias, null) as? SecretKey)?.let { return it }
   return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {
    init(KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
