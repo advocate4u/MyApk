@@ -228,20 +228,38 @@ class PhoneControlActivity : Activity() {
     }
 
     private fun openPanel(action: String, fallback: String) {
+        val panelIntent = Intent(action)
         try {
-            startActivity(Intent(action))
-        } catch (_: Exception) {
-            openSettings(fallback)
+            if (panelIntent.resolveActivity(packageManager) != null) {
+                startActivity(panelIntent)
+                return
+            }
+        } catch (_: SecurityException) {
+            // Fall back to the documented Settings screen; never attempt a privileged toggle.
+        } catch (_: android.content.ActivityNotFoundException) {
+            // Older One UI builds may not expose the quick settings panel intent.
         }
+        openSettings(fallback)
     }
 
     private fun openSettings(action: String, data: String? = null) {
+        val intent = Intent(action).apply {
+            if (data != null) this.data = android.net.Uri.parse(data)
+        }
         try {
-            val intent = Intent(action)
-            if (data != null) intent.data = android.net.Uri.parse(data)
-            startActivity(intent)
+            if (intent.resolveActivity(packageManager) != null) {
+                startActivity(intent)
+                return
+            }
+        } catch (_: SecurityException) {
+            toast("Android blocked this settings shortcut. Opening the main Settings app instead.")
+        } catch (_: android.content.ActivityNotFoundException) {
+            toast("This settings page is not exposed on this phone. Opening the main Settings app.")
+        }
+        try {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
         } catch (_: Exception) {
-            toast("This settings page is not available on this Android build.")
+            toast("Android could not open Settings. Please open the Settings app manually.")
         }
     }
 
