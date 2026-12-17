@@ -648,7 +648,7 @@ class MainActivity : Activity() {
         }
         android.app.AlertDialog.Builder(this)
             .setTitle("Preview before inserting")
-            .setMessage(draft.take(12_000) + if (draft.length > 12_000) "\n\n[Preview shortened]" else "" +
+            .setMessage(draft.take(12_000) + (if (draft.length > 12_000) "\n\n[Preview shortened]" else "") +
                 "\n\nOn confirmation, MyAssist returns to the previous app and pastes into its focused editable field. The draft replaces the current clipboard. MyAssist does not read the field's existing text.")
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Insert at cursor") { _, _ ->
