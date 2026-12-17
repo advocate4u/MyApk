@@ -659,8 +659,8 @@ class MainActivity : Activity() {
                 val request = Intent(com.myapk.assistant.KeyboardVisibilityService.ACTION_INSERT_TEXT)
                     .setPackage(packageName)
                     .putExtra(com.myapk.assistant.KeyboardVisibilityService.EXTRA_INSERT_TEXT, draft)
+                sendBroadcast(request)
                 finish()
-                android.os.Handler(mainLooper).postDelayed({ sendBroadcast(request) }, 700)
             }
             .show()
     }
