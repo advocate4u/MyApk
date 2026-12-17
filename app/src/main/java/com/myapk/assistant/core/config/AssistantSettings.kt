@@ -99,24 +99,11 @@ data class AssistantSettings(
 
         private fun decode(value: String): AssistantSettings {
             val fields = value.split("|")
-            if (fields.size == 12 && fields[0] == "v1") {
-                return AssistantSettings(
-                    floatingEnabled = fields[1].toBooleanStrict(),
-                    floatingOpacity = fields[2].toInt().coerceIn(10, 100),
-                    floatingSizeDp = fields[3].toInt().coerceIn(40, 80),
-                    floatingPanelEnabled = fields[4].toBooleanStrict(),
-                    animationsEnabled = fields[5].toBooleanStrict(),
-                    wakePhraseEnabled = fields[6].toBooleanStrict(),
-                    autoStartAfterReboot = fields[7].toBooleanStrict(),
-                    performanceMode = PerformanceMode.valueOf(fields[8]),
-                    keepScreenAwakeDuringTasks = fields[9].toBooleanStrict(),
-                    pendingEnable = fields[10].toBooleanStrict(),
-                    edgeEnabled = fields[11].toBooleanStrict(),
-                floatingPositionX = fields[12].toInt().coerceAtLeast(0),
-                floatingPositionY = fields[13].toInt().coerceAtLeast(0)
-                )
-            }
-            require(fields.size == 14 && fields[0] == "v2") { "Unsupported encrypted settings format" }
+            require(
+                (fields.size == 12 && fields[0] == "v1") ||
+                    (fields.size == 14 && fields[0] == "v2")
+            ) { "Unsupported encrypted settings format" }
+
             return AssistantSettings(
                 floatingEnabled = fields[1].toBooleanStrict(),
                 floatingOpacity = fields[2].toInt().coerceIn(10, 100),
@@ -128,8 +115,12 @@ data class AssistantSettings(
                 performanceMode = PerformanceMode.valueOf(fields[8]),
                 keepScreenAwakeDuringTasks = fields[9].toBooleanStrict(),
                 pendingEnable = fields[10].toBooleanStrict(),
-                edgeEnabled = fields[11].toBooleanStrict()
+                edgeEnabled = fields[11].toBooleanStrict(),
+                floatingPositionX = if (fields[0] == "v2") fields[12].toInt().coerceAtLeast(0) else 0,
+                floatingPositionY = if (fields[0] == "v2") fields[13].toInt().coerceAtLeast(0) else 420
             )
         }
+    }
+}
     }
 }
