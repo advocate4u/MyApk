@@ -1,61 +1,87 @@
 # MyAssist status — Phase 0 and Phase 1
 
-Baseline audited: c803cad864e754b403575e4357fa5b3a73d1e253. CI outcomes are not stated until this implementation commit's workflow completes.
+**Implementation commit tested:** `102127d2b95bdb5d9391b1cca7d551dc2bf7ba26`  
+**GitHub Actions run:** https://github.com/advocate4u/MyApk/actions/runs/50023492317  
+**CI result:** PASS — merged-manifest network check, unit tests, debug APK build and artifact upload all completed successfully.  
+**Device result:** **Not verified on device** — no physical Samsung Galaxy S21 FE test has been performed.
 
 ## Implemented
-| Capability | Status | Source path and class |
+
+| Capability | Status | Source file path and class |
 |---|---|---|
-| Main editor and app shell | Implemented | app/src/main/java/com/myapk/assistant/MainActivity.kt — MainActivity |
-| Floating handle and panel | Implemented (prototype) | app/src/main/java/com/myapk/assistant/EdgeHandleService.kt — EdgeHandleService |
-| Boot restoration | Implemented (prototype) | app/src/main/java/com/myapk/assistant/BootReceiver.kt — BootReceiver |
-| Basic resource policy | Implemented (basic) | app/src/main/java/com/myapk/assistant/core/performance/RuntimePolicy.kt — RuntimePolicy |
-| Keystore AES-GCM primitive | Implemented | app/src/main/java/com/myapk/assistant/security/KeystoreAesGcm.kt — KeystoreAesGcm |
-| AES-GCM encrypted DataStore wrapper | Implemented | app/src/main/java/com/myapk/assistant/data/SecurePreferencesStore.kt — SecurePreferencesStore |
-| SQLCipher database opener | Implemented | app/src/main/java/com/myapk/assistant/data/EncryptedDatabase.kt — EncryptedDatabase |
-| Risk decision policy | Implemented | app/src/main/java/com/myapk/assistant/security/ActionRisk.kt — ConfirmationEngine |
-| Hash-chain audit log | Implemented (in-memory) | app/src/main/java/com/myapk/assistant/security/AuditLog.kt — AuditLog |
-| Document-origin action firewall | Implemented (policy primitive) | app/src/main/java/com/myapk/assistant/security/PromptInjectionFirewall.kt — PromptInjectionFirewall |
-| Key invalidation decision policy | Implemented | app/src/main/java/com/myapk/assistant/security/KeyInvalidationRecovery.kt — KeyInvalidationRecovery |
+| Main app shell, editor, writing and text utilities | Implemented | `app/src/main/java/com/myapk/assistant/MainActivity.kt` — `MainActivity` |
+| Floating handle and expandable quick-action panel | Implemented (prototype) | `app/src/main/java/com/myapk/assistant/EdgeHandleService.kt` — `EdgeHandleService` |
+| Conditional boot restoration | Implemented | `app/src/main/java/com/myapk/assistant/BootReceiver.kt` — `BootReceiver` |
+| Basic resource policy | Implemented (basic policy only) | `app/src/main/java/com/myapk/assistant/core/performance/RuntimePolicy.kt` — `RuntimePolicy` |
+| Android Keystore AES-256-GCM key management | Implemented | `app/src/main/java/com/myapk/assistant/security/KeystoreAesGcm.kt` — `KeystoreAesGcm` |
+| AES-GCM encrypted DataStore values | Implemented | `app/src/main/java/com/myapk/assistant/data/SecurePreferencesStore.kt` — `SecurePreferencesStore` |
+| Encrypted settings and one-time legacy migration | Implemented | `app/src/main/java/com/myapk/assistant/core/config/AssistantSettings.kt` — `AssistantSettings.load()`, `AssistantSettings.save()` |
+| SQLCipher database opening with Keystore-wrapped random key | Implemented | `app/src/main/java/com/myapk/assistant/data/EncryptedDatabase.kt` — `EncryptedDatabase` |
+| SQLCipher-backed audit persistence | Implemented | `app/src/main/java/com/myapk/assistant/security/AuditLog.kt` — `SqlCipherAuditLogPersistence` |
+| Persistent audit-log construction and app-session event | Implemented | `app/src/main/java/com/myapk/assistant/security/SecurityStore.kt` — `SecurityStore`; `app/src/main/java/com/myapk/assistant/MainActivity.kt` — `MainActivity.onCreate()` |
+| Risk-level decision policy | Implemented (policy primitive) | `app/src/main/java/com/myapk/assistant/security/ActionRisk.kt` — `ConfirmationEngine` |
+| Hash-chained audit integrity verification | Implemented | `app/src/main/java/com/myapk/assistant/security/AuditLog.kt` — `AuditLog`, `AuditLogVerifier` |
+| Document/model-origin action blocking rule | Implemented (policy primitive) | `app/src/main/java/com/myapk/assistant/security/PromptInjectionFirewall.kt` — `PromptInjectionFirewall` |
+| Key invalidation recovery decision policy | Implemented (policy primitive) | `app/src/main/java/com/myapk/assistant/security/KeyInvalidationRecovery.kt` — `KeyInvalidationRecovery` |
+| Offline-only manifest CI guard | Implemented | `.github/workflows/android.yml` — `build` job; `scripts/check_no_internet_permission.py` |
 
 ## Partial
-| Capability | Status | Source path and class |
+
+| Capability | Status | Source file path and class |
 |---|---|---|
-| Existing app preferences | Partial | app/src/main/java/com/myapk/assistant/core/config/AssistantSettings.kt — AssistantSettings still uses legacy SharedPreferences; migration pending |
-| Speech | Partial / blocked | app/src/main/java/com/myapk/assistant/MainActivity.kt — MainActivity.startDictation() warns and blocks Android SpeechRecognizer pending offline engine |
-| SQLCipher lifecycle | Partial | app/src/main/java/com/myapk/assistant/data/EncryptedDatabase.kt — EncryptedDatabase opens DB; schema/migrations/recovery need hardening |
-| Audit durability | Partial | app/src/main/java/com/myapk/assistant/security/AuditLog.kt — AuditLog is in-memory, not yet persisted to SQLCipher |
-| Thermal/RAM governor | Partial | app/src/main/java/com/myapk/assistant/core/performance/RuntimePolicy.kt — RuntimePolicy lacks thermal callbacks and model unloading |
+| Settings API performance | Partial | `app/src/main/java/com/myapk/assistant/core/config/AssistantSettings.kt` — synchronous compatibility facade uses `runBlocking(Dispatchers.IO)`; migrate callers to suspend/Flow APIs to avoid blocking lifecycle/UI paths |
+| Encrypted settings recovery UX | Partial | `app/src/main/java/com/myapk/assistant/data/SecurePreferencesStore.kt` — `SecureStoreRecoveryRequiredException` preserves ciphertext, but a user-facing recovery/reset flow is not yet implemented |
+| SQLCipher lifecycle | Partial | `app/src/main/java/com/myapk/assistant/data/EncryptedDatabase.kt` — `EncryptedDatabase` opens the encrypted DB; schema versioning, migrations, corruption handling and key rotation remain |
+| Audit error handling | Partial | `app/src/main/java/com/myapk/assistant/MainActivity.kt` — `MainActivity.onCreate()` records a session event on a background thread and logs initialization failure; a user-visible audit health state and broader action-event integration remain |
+| Confirmation enforcement | Partial | `app/src/main/java/com/myapk/assistant/security/ActionRisk.kt` — `ConfirmationEngine` policy exists but is not yet wired to a central automation/action dispatcher |
+| Prompt-injection enforcement | Partial | `app/src/main/java/com/myapk/assistant/security/PromptInjectionFirewall.kt` — origin policy exists; future document/LLM/action pipelines must call it before dispatch |
+| Speech | Partial / deliberately blocked | `app/src/main/java/com/myapk/assistant/MainActivity.kt` — `MainActivity.startDictation()` warns and blocks Android `SpeechRecognizer`; it is not treated as offline |
+| Thermal and memory governor | Partial | `app/src/main/java/com/myapk/assistant/core/performance/RuntimePolicy.kt` — basic power/low-RAM policy exists; thermal callbacks, memory pressure handling and model unload logic remain |
 
 ## Missing
-| Capability | Status | Source path and class |
+
+| Capability | Status | Source file path / class evidence |
 |---|---|---|
-| Local LLM/model manager | Missing | No class under app/src/main/java/com/myapk/assistant/core-ai/ |
-| whisper.cpp offline STT | Missing | No class under app/src/main/java/com/myapk/assistant/core-speech/ |
-| Knowledge Studio/OCR/RAG | Missing | No class under app/src/main/java/com/myapk/assistant/knowledge/ |
-| IME/accessibility insertion | Missing | No InputMethodService or accessibility service class registered in app/src/main/AndroidManifest.xml |
-| Action dispatcher wired to confirmation | Missing | ConfirmationEngine in security/ActionRisk.kt is not wired to automation dispatcher |
-| Full encrypted preference migration | Missing | AssistantSettings in core/config/AssistantSettings.kt still uses SharedPreferences |
-| Durable SQLCipher audit storage | Missing | AuditLog in security/AuditLog.kt is not connected to EncryptedDatabase |
-| Physical device verification | Missing | No S21 FE test report exists |
+| Offline LLM runtime and model manager | Missing | No implementation under `app/src/main/java/com/myapk/assistant/core-ai/` |
+| whisper.cpp offline speech recognition | Missing (Phase 2) | No implementation under `app/src/main/java/com/myapk/assistant/core-speech/` |
+| Verified local Hindi/English speech packs | Missing | No local speech model/pack manager under `app/src/main/java/com/myapk/assistant/core-speech/` |
+| Knowledge Studio, OCR, embeddings and RAG | Missing | No implementation under `app/src/main/java/com/myapk/assistant/knowledge/` |
+| Custom keyboard / IME insertion | Missing | No `InputMethodService` class or IME service registration in `app/src/main/AndroidManifest.xml` |
+| Accessibility-based cross-app insertion | Missing | No accessibility service class or service registration in `app/src/main/AndroidManifest.xml` |
+| Central automation dispatcher | Missing | No action-dispatcher implementation under `app/src/main/java/com/myapk/assistant/automation/` |
+| Quick Settings tile and Samsung side-key integration | Missing | No `TileService` or side-key integration class in `app/src/main/AndroidManifest.xml` |
+| Encrypted backup/restore and complete deletion workflow | Missing | No backup/restore implementation under `app/src/main/java/com/myapk/assistant/` |
+| Physical device verification | Missing | No S21 FE device test report exists |
 
 ## Tested
-| Test/check | Status | Source path and class |
+
+| Test/check | Result | Source file path and class |
 |---|---|---|
-| Risk-level unit tests | Added; CI pending | app/src/test/java/com/myapk/assistant/security/ConfirmationEngineTest.kt — ConfirmationEngineTest |
-| Audit integrity tests | Added; CI pending | app/src/test/java/com/myapk/assistant/security/AuditLogTest.kt — AuditLogTest |
-| Key invalidation recovery tests | Added; CI pending | app/src/test/java/com/myapk/assistant/security/KeyInvalidationRecoveryTest.kt — KeyInvalidationRecoveryTest |
-| Document prompt-injection tests | Added; CI pending | app/src/test/java/com/myapk/assistant/security/PromptInjectionFirewallTest.kt — PromptInjectionFirewallTest |
-| Merged manifest network permission check | Added; CI pending | .github/workflows/android.yml — build job; scripts/check_no_internet_permission.py |
-| APK build | CI pending | .github/workflows/android.yml — build job |
-| Samsung Galaxy S21 FE | Not verified on device | No device test performed |
+| Confirmation engine risk levels | PASS in CI | `app/src/test/java/com/myapk/assistant/security/ConfirmationEngineTest.kt` — `ConfirmationEngineTest` |
+| Audit log hash-chain integrity and tamper detection | PASS in CI | `app/src/test/java/com/myapk/assistant/security/AuditLogTest.kt` — `AuditLogTest` |
+| Key invalidation recovery decision | PASS in CI | `app/src/test/java/com/myapk/assistant/security/KeyInvalidationRecoveryTest.kt` — `KeyInvalidationRecoveryTest` |
+| Document/model-origin prompt-injection rule | PASS in CI | `app/src/test/java/com/myapk/assistant/security/PromptInjectionFirewallTest.kt` — `PromptInjectionFirewallTest` |
+| Merged-manifest INTERNET permission check | PASS in CI — no INTERNET permission found | `.github/workflows/android.yml` — `build` job; `scripts/check_no_internet_permission.py` |
+| Debug APK build | PASS in CI | `.github/workflows/android.yml` — `build` job |
+| Debug APK artifact upload | PASS in CI | Workflow artifact `MyAssistant-debug`, artifact ID `17101293305` |
+| Samsung Galaxy S21 FE runtime, overlay, thermal and battery tests | **Not verified on device** | No physical-device test performed |
 
-## Offline policy
-MainActivity blocks Android SpeechRecognizer because the system provider cannot be assumed offline. whisper.cpp integration is Phase 2. CI inspects the merged manifest and fails on INTERNET or ACCESS_NETWORK_STATE permissions, including dependency manifest merges.
+## Offline and privacy guarantees
 
-## Limitations
-- SecurePreferencesStore is a new encrypted DataStore foundation; existing AssistantSettings is not yet migrated.
-- EncryptedDatabase is a SQLCipher opening foundation; schema, migrations and robust key lifecycle need hardening.
-- AuditLog is hash-chained but in-memory; persistence is pending.
-- Invalidated Keystore keys cannot decrypt old ciphertext; the app must require explicit reset/recovery rather than silently recreating data.
-- Not verified on device: no physical Samsung Galaxy S21 FE test has been performed.
-- Phase 2 has not started.
+- The app manifest and merged dependency manifest were checked in CI; the merged manifest contains no `android.permission.INTERNET`.
+- The app blocks Android `SpeechRecognizer` because the system speech provider cannot be assumed offline. Offline `whisper.cpp` is Phase 2 work.
+- Durable assistant settings are AES-GCM encrypted before being written to DataStore. The AES key is Android Keystore-backed.
+- The SQLCipher database key is randomly generated and wrapped by an Android Keystore AES-GCM key.
+- If a Keystore key becomes unavailable, encrypted settings/database key ciphertext is preserved and the app must require explicit recovery/reset. It must not silently replace the key and pretend old data is recoverable.
+- No cloud AI or network speech fallback is implemented.
+
+## Remaining Phase 1 hardening
+
+1. Replace the synchronous settings compatibility facade with suspend/Flow-based DataStore access.
+2. Add a user-facing key invalidation and encrypted-data recovery/reset screen.
+3. Add SQLCipher schema versioning, migrations, corruption handling and key rotation.
+4. Wire confirmation and prompt-injection policies into the future central action dispatcher before any automation is enabled.
+5. Add instrumented tests for real Android Keystore invalidation and SQLCipher persistence on-device.
+6. Verify runtime behaviour, overlay permissions, battery use, thermal response and data migration on the actual Samsung Galaxy S21 FE.
+
+**Phase boundary:** Phase 0 and Phase 1 foundations are committed and CI-verified. Phase 2 has not started.
