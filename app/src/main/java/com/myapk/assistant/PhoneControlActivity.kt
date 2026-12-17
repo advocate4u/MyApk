@@ -38,6 +38,10 @@ class PhoneControlActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildDashboard()
+        intent.getStringExtra(EXTRA_INITIAL_INSTRUCTION)?.takeIf { it.isNotBlank() }?.let { instruction ->
+            command?.setText(instruction)
+            command?.post { runQuickInstruction(instruction) }
+        }
     }
 
     override fun onResume() {
@@ -60,7 +64,7 @@ class PhoneControlActivity : Activity() {
             setTextColor(ink)
         })
         scrollContent.addView(TextView(this).apply {
-            text = "Control common phone features from one place. Hindi and English voice instructions can be connected through MyAssist's instruction engine."
+            text = "Run an approved English or Hindi instruction, or use the controls below. Restricted settings open Android's own secure panels."
             textSize = 14f
             setTextColor(muted)
             setPadding(0, 8, 0, 14)
@@ -223,17 +227,24 @@ class PhoneControlActivity : Activity() {
         }
     }
 
-    private fun toggleTorch() {
+    private var requestedTorchState: Boolean? = null
+
+    private fun toggleTorch() = setTorch(!torchOn)
+
+    private fun setTorch(enabled: Boolean) {
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestedTorchState = enabled
             requestPermissions(arrayOf(Manifest.permission.CAMERA), 6101)
             return
         }
         try {
             val manager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
-            val id = torchCameraId ?: manager.cameraIdList.firstOrNull { manager.getCameraCharacteristics(it).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true }
+            val id = torchCameraId ?: manager.cameraIdList.firstOrNull {
+                manager.getCameraCharacteristics(it).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+            }
             if (id == null) { toast("No flashlight is available on this device."); return }
-            torchOn = !torchOn
-            manager.setTorchMode(id, torchOn)
+            manager.setTorchMode(id, enabled)
+            torchOn = enabled
             torchCameraId = id
             torchStatus?.text = if (torchOn) "Flashlight state: on" else "Flashlight state: off"
         } catch (error: Exception) {
@@ -245,7 +256,9 @@ class PhoneControlActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 6101) {
-            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) toggleTorch()
+            val requested = requestedTorchState
+            requestedTorchState = null
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) setTorch(requested ?: true)
             else toast("Camera permission denied; flashlight control is unavailable.")
         }
     }
@@ -292,10 +305,18 @@ class PhoneControlActivity : Activity() {
         if (text.isBlank()) { toast("Enter an instruction first."); return }
         fun matches(vararg phrases: String) = phrases.any { phrase -> text.contains(phrase) }
         when {
-            matches("torch", "flashlight", "टॉर्च", "फ्लैशलाइट", "बत्ती जलाओ", "बत्ती बंद") -> toggleTorch()
+            matches("torch", "flashlight", "टॉर्च", "फ्लैशलाइट", "बत्ती", "टॉर्च जलाओ", "टॉर्च बंद") -> {
+                val wantsOff = matches("turn off", "switch off", "disable", "बंद", "ऑफ")
+                val wantsOn = matches("turn on", "switch on", "enable", "जलाओ", "चालू", "ऑन")
+                when {
+                    wantsOff -> setTorch(false)
+                    wantsOn -> setTorch(true)
+                    else -> toggleTorch()
+                }
+            }
             matches("bluetooth", "ब्लूटूथ", "earbud", "pair", "connect device", "डिवाइस जोड़", "पेयर", "कनेक्ट ब्लूटूथ") ->
                 openPanel("android.settings.panel.action.BLUETOOTH", Settings.ACTION_BLUETOOTH_SETTINGS)
-            matches("wi-fi", "wifi", "वाई फाई", "वाई-फाई", "internet", "इंटरनेट", "नेटवर्क जोड़") ->
+            matches("wi-fi", "wifi", "वाई फाई", "वाई-फाई", "वाईफाई", "internet", "इंटरनेट", "नेटवर्क जोड़") ->
                 openPanel("android.settings.panel.action.INTERNET_CONNECTIVITY", Settings.ACTION_WIFI_SETTINGS)
             matches("mobile data", "sim", "मोबाइल डेटा", "मोबाइल इंटरनेट", "सिम सेटिंग", "डेटा चालू", "डेटा बंद") ->
                 openSettings(Settings.ACTION_DATA_ROAMING_SETTINGS)
@@ -315,4 +336,8 @@ class PhoneControlActivity : Activity() {
     }
 
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+
+    companion object {
+        const val EXTRA_INITIAL_INSTRUCTION = "com.myapk.assistant.INITIAL_PHONE_INSTRUCTION"
+    }
 }
