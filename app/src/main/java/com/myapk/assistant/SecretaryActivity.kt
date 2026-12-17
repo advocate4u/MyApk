@@ -40,11 +40,26 @@ class SecretaryActivity : Activity() {
         window.statusBarColor = MyAssistDesign.PAGE
         window.navigationBarColor = MyAssistDesign.PAGE
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(16, 12, 16, 10); setBackgroundColor(MyAssistDesign.PAGE) }
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(2, 10, 2, 16) }
-        val scroll = ScrollView(this).apply { addView(content) }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+            setBackgroundColor(MyAssistDesign.PAGE)
+            setOnApplyWindowInsetsListener { view, insets ->
+                val bars = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R)
+                    insets.getInsets(android.view.WindowInsets.Type.systemBars()) else null
+                view.setPadding(
+                    (bars?.left ?: insets.systemWindowInsetLeft) + dp(18),
+                    (bars?.top ?: insets.systemWindowInsetTop) + dp(8),
+                    (bars?.right ?: insets.systemWindowInsetRight) + dp(18),
+                    (bars?.bottom ?: insets.systemWindowInsetBottom) + dp(8)
+                )
+                insets
+            }
+        }
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(2, 8, 2, dp(18)) }
+        val scroll = ScrollView(this).apply { clipToPadding = false; overScrollMode = View.OVER_SCROLL_NEVER; addView(content) }
         content.addView(TextView(this).apply {
-            text = "Personal secretary"; textSize = 25f; setTextColor(ink)
+            text = "Personal secretary"; textSize = 28f; setTextColor(ink)
             setTypeface(null, android.graphics.Typeface.BOLD)
             setPadding(2, dp(8), 2, dp(4))
         })
@@ -116,7 +131,7 @@ class SecretaryActivity : Activity() {
             letterSpacing = 0.06f
             setTextColor(0xff315b89.toInt())
             setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL))
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setPadding(dp(16), dp(14), dp(16), dp(14))
             background = MyAssistDesign.cardBackground(this@SecretaryActivity)
         }
         parent.addView(header, LinearLayout.LayoutParams(-1, -2).apply {
@@ -131,7 +146,7 @@ class SecretaryActivity : Activity() {
     private fun field(parent: LinearLayout, hintText: String, lines: Int = 1): EditText {
         val edit = EditText(this).apply {
             hint = hintText; textSize = 15f; minLines = lines; maxLines = if (lines == 1) 2 else 5
-            setPadding(12, 8, 12, 8); setBackgroundColor(android.graphics.Color.WHITE)
+            setPadding(dp(14), dp(12), dp(14), dp(12)); setBackgroundColor(android.graphics.Color.WHITE)
         }
         edit.background = MyAssistDesign.fieldBackground(this)
         edit.setTextColor(ink)
@@ -145,7 +160,7 @@ class SecretaryActivity : Activity() {
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
         setTextColor(0xff1f446f.toInt())
         background = MyAssistDesign.buttonBackground(this@SecretaryActivity)
-        minHeight = 50; elevation = 1.5f; setPadding(16, 8, 16, 8)
+        minHeight = dp(52); elevation = dp(1).toFloat(); setPadding(dp(16), dp(10), dp(16), dp(10))
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 4; bottomMargin = 4 }
         setOnClickListener { run() }
     }
