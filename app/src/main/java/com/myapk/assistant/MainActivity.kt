@@ -22,6 +22,7 @@ import android.graphics.Color
 import android.text.InputType
 import android.speech.tts.TextToSpeech
 import java.util.Locale
+import java.io.File
 import com.myapk.assistant.core.config.AssistantSettings
 import com.myapk.assistant.security.SecurityStore
 import com.myapk.assistant.speech.OfflineAudioRecorder
@@ -38,6 +39,8 @@ class MainActivity : Activity() {
     private val speechExecutor = Executors.newSingleThreadExecutor()
     private val speechModels by lazy { SpeechModelStore(this) }
     private val speechModelRequestCode = 2402
+    private val knowledgeRequestCode = 2403
+    private val knowledgeDir by lazy { File(filesDir, "knowledge-documents").apply { mkdirs() } }
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private val languages = listOf("English (India)" to "en-IN", "हिन्दी (भारत)" to "hi-IN")
@@ -102,7 +105,7 @@ class MainActivity : Activity() {
                     content.addView(editor, LinearLayout.LayoutParams(-1,0,1f))
                     content.addView(button("Dictate offline") { startDictation() }); content.addView(button("Stop") { stopDictation() }); content.addView(button("Clean text") { cleanText() }); content.addView(button("Roman Hindi to हिन्दी") { transliterate() }); content.addView(button("Read aloud") { speakText() }); content.addView(button("Copy") { copyText() }); content.addView(button(if (intent?.action == Intent.ACTION_PROCESS_TEXT) "Apply to field" else "Share") { if (intent?.action == Intent.ACTION_PROCESS_TEXT) applyToField() else shareText() }); content.addView(button("Import offline speech model") { chooseSpeechModel() })
                 }
-                "Knowledge" -> { content.addView(TextView(this).apply { text = "Knowledge Studio"; textSize = 21f; setPadding(0,12,0,8) }); content.addView(TextView(this).apply { text = "Add Acts, rules, judgments, RTI references and your own documents. Files remain on this device.\n\nDocument indexing, page-cited answers and source-based drafting are not connected yet."; textSize = 14f }); content.addView(button("Add PDF / DOCX / TXT / image") { chooseKnowledgeDocuments() }) }
+                "Knowledge" -> { content.addView(TextView(this).apply { text = "Knowledge Studio"; textSize = 21f; setPadding(0,12,0,8) }); content.addView(TextView(this).apply { text = "Add Acts, rules, judgments, RTI references and your own documents. Files are copied into private app storage.\n\nSaved documents: " + knowledgeDir.listFiles()?.filter { it.isFile }?.joinToString("\n") { it.name }.orEmpty().ifBlank { "None yet" } + "\n\nDocument indexing, page-cited answers and source-based drafting are not connected yet."; textSize = 14f }); content.addView(button("Add PDF / DOCX / TXT / image") { chooseKnowledgeDocuments() }) }
                 else -> { content.addView(button("Floating assistant & performance settings") { showAssistantSettings() }); content.addView(button("Enable floating A button") { enableEdgeHandle() }); content.addView(button("Disable floating A button") { disableEdgeHandle() }); content.addView(button("Import offline speech model") { chooseSpeechModel() }); content.addView(TextView(this).apply { text = "Local-first privacy. Microphone and overlay permissions are requested only when needed."; setPadding(0,12,0,0) }) }
             }
         }
@@ -112,7 +115,7 @@ class MainActivity : Activity() {
         root.addView(nav); setContentView(root)
         show(if (intent?.action == Intent.ACTION_PROCESS_TEXT || intent?.getStringExtra(EdgeHandleService.EXTRA_QUICK_ACTION) != null) "Assistant" else "Home")
     }
-    private fun chooseKnowledgeDocuments() { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "*/*"; putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/pdf","application/vnd.openxmlformats-officedocument.wordprocessingml.document","text/plain","image/*")); putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true); addCategory(Intent.CATEGORY_OPENABLE) },2403) }
+    private fun chooseKnowledgeDocuments() { startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply { type = "*/*"; putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/pdf","application/vnd.openxmlformats-officedocument.wordprocessingml.document","text/plain","image/*")); putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true); addCategory(Intent.CATEGORY_OPENABLE) },knowledgeRequestCode) }
 
     private fun loadSettingsOrPrompt(): AssistantSettings? = try {
         AssistantSettings.load(this)
@@ -269,6 +272,46 @@ class MainActivity : Activity() {
     @Deprecated("Activity result API retained for this Activity's existing callback structure")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == knowledgeRequestCode && resultCode == Activity.RESULT_OK) {
+            val uris = mutableListOf<Uri>()
+            data?.clipData?.let { clip -> for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri) }
+            data?.data?.let { if (uris.isEmpty()) uris.add(it) }
+            if (uris.isEmpty()) return
+            toast("Copying documents into private app storage…")
+            speechExecutor.execute {
+                val outcomes = uris.map { uri ->
+                    runCatching {
+                        val displayName = contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                            if (cursor.moveToFirst()) cursor.getString(0) else null
+                        } ?: "document"
+                        val safeName = displayName.replace(Regex("[^A-Za-z0-9._-]"), "_").take(90).ifBlank { "document" }
+                        val destination = File(knowledgeDir, "${System.currentTimeMillis()}_$safeName")
+                        var copied = 0L
+                        contentResolver.openInputStream(uri)?.use { input ->
+                            destination.outputStream().buffered().use { output ->
+                                val buffer = ByteArray(64 * 1024)
+                                while (true) {
+                                    val count = input.read(buffer)
+                                    if (count < 0) break
+                                    copied += count
+                                    require(copied <= 100L * 1024 * 1024) { "File exceeds 100 MB import limit." }
+                                    output.write(buffer, 0, count)
+                                }
+                            }
+                        } ?: throw IllegalStateException("Cannot read selected file.")
+                        require(copied > 0) { "Selected file is empty." }
+                        destination.name
+                    }.onFailure { android.util.Log.e("MyAssistKnowledge", "Document import failed", it) }
+                }
+                runOnUiThread {
+                    val ok = outcomes.count { it.isSuccess }
+                    val failed = outcomes.size - ok
+                    toast("$ok document(s) saved locally" + if (failed > 0) "; $failed failed" else "")
+                    if (intent?.getStringExtra("myassist.open_tab") == "Knowledge") buildUi()
+                }
+            }
+            return
+        }
         if (requestCode == speechModelRequestCode && resultCode == Activity.RESULT_OK) {
             val uri = data?.data ?: return
             toast("Importing model locally…")
