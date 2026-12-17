@@ -2,6 +2,8 @@ plugins {
  id("com.android.application")
  id("org.jetbrains.kotlin.android")
 }
+val stableKeystorePath = System.getenv("MYASSIST_KEYSTORE_PATH")
+
 android {
  namespace = "com.myapk.assistant"
  compileSdk = 35
@@ -15,6 +17,19 @@ android {
   externalNativeBuild { cmake { cppFlags += listOf("-std=c++17") } }
  }
  ndkVersion = "27.2.12479018"
+ signingConfigs {
+  if (!stableKeystorePath.isNullOrBlank()) {
+   create("stableDebug") {
+    storeFile = file(stableKeystorePath)
+    storePassword = System.getenv("MYASSIST_KEYSTORE_PASSWORD")
+    keyAlias = System.getenv("MYASSIST_KEY_ALIAS")
+    keyPassword = System.getenv("MYASSIST_KEY_PASSWORD")
+   }
+  }
+ }
+ buildTypes.getByName("debug") {
+  if (!stableKeystorePath.isNullOrBlank()) signingConfig = signingConfigs.getByName("stableDebug")
+ }
  compileOptions {
   sourceCompatibility = JavaVersion.VERSION_17
   targetCompatibility = JavaVersion.VERSION_17
