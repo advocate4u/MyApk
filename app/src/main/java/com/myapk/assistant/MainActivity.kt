@@ -158,13 +158,13 @@ class MainActivity : Activity() {
                                     val message = buildString {
                                         if (results.isEmpty()) append("No matching passages found in the locally readable documents.")
                                         results.forEachIndexed { index, result ->
-                                            if (index > 0) append("\\n\\n")
+                                            if (index > 0) append("\n\n")
                                             append(result.passage.sourceName)
                                             result.passage.pageNumber?.let { append(" • page ").append(it) }
-                                            append("\\n").append(result.passage.text)
+                                            append("\n").append(result.passage.text)
                                         }
-                                        if (skipped.isNotEmpty()) append("\\n\\nCould not read: ").append(skipped.joinToString())
-                                        append("\\n\\nThese are retrieved source passages, not an AI-generated legal opinion. Verify the original document before relying on it.")
+                                        if (skipped.isNotEmpty()) append("\n\nCould not read: ").append(skipped.joinToString())
+                                        append("\n\nThese are retrieved source passages, not an AI-generated legal opinion. Verify the original document before relying on it.")
                                     }
                                     val body = TextView(this@MainActivity).apply {
                                         text = message
