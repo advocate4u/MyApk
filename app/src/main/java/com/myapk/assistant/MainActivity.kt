@@ -211,11 +211,36 @@ class MainActivity : Activity() {
                                         toast("Encrypting and verifying locally…")
                                         speechExecutor.execute {
                                             val encrypted = File(knowledgeDir, file.name + ".enc")
+                                            var deleted = false
                                             val result = runCatching {
-                                                com.myapk.assistant.knowledge.KnowledgeDocumentStore(this@MainActivity)
-                                                    .encryptLegacyCopy(file, encrypted)
+                                                com.myapk.assistant.security.SecurityStore(applicationContext).use { security ->
+                                                    val migration = security.actionDispatcher.dispatch(
+                                                        com.myapk.assistant.security.ProposedAction(
+                                                            "MIGRATE_KNOWLEDGE_DOCUMENT",
+                                                            com.myapk.assistant.security.InstructionOrigin.USER
+                                                        ),
+                                                        com.myapk.assistant.security.ActionRisk.SENSITIVE,
+                                                        userConfirmed = true
+                                                    ) {
+                                                        com.myapk.assistant.knowledge.KnowledgeDocumentStore(this@MainActivity)
+                                                            .encryptLegacyCopy(file, encrypted)
+                                                    }
+                                                    check(migration == com.myapk.assistant.security.ActionDispatchResult.EXECUTED) {
+                                                        "Security policy blocked document encryption."
+                                                    }
+                                                    val removal = security.actionDispatcher.dispatch(
+                                                        com.myapk.assistant.security.ProposedAction(
+                                                            "DELETE_LEGACY_PLAINTEXT",
+                                                            com.myapk.assistant.security.InstructionOrigin.USER
+                                                        ),
+                                                        com.myapk.assistant.security.ActionRisk.DESTRUCTIVE,
+                                                        userConfirmed = true
+                                                    ) { deleted = file.delete() }
+                                                    check(removal == com.myapk.assistant.security.ActionDispatchResult.EXECUTED) {
+                                                        "Security policy blocked plaintext removal."
+                                                    }
+                                                }
                                             }
-                                            val deleted = if (result.isSuccess) file.delete() else false
                                             runOnUiThread {
                                                 if (isFinishing || isDestroyed) return@runOnUiThread
                                                 when {
