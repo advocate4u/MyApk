@@ -27,7 +27,7 @@ data class ParsedAssistantCommand(
 
 object LocalCommandRouter {
     private val phonePattern = Regex("""(?<!\w)(?:\+?\d[\d -]{7,}\d)(?!\w)""")
-    private val alarmPattern = Regex("""(?:alarm|wake me|अलार्म|जगा(?:ना| देना)?)\s*(?:at|for|को|बजे)?\s*(\d{1,2}):(\d{2})""", RegexOption.IGNORE_CASE)
+    private val alarmPattern = Regex("""(?:set\s+(?:an?\s+)?)?(?:alarm|wake me|अलार्म|जगा(?:ना| देना)?)\s*(?:at|for|को|बजे)?\s*(\d{1,2}):(\d{2})\s*(am|pm)?""", RegexOption.IGNORE_CASE)
 
     private fun extractContactName(raw: String, number: String?, message: String?): String? {
         if (number != null) return null
@@ -93,9 +93,15 @@ object LocalCommandRouter {
         alarmPattern.find(raw)?.let { match ->
             val hour = match.groupValues[1].toIntOrNull() ?: return null
             val minute = match.groupValues[2].toIntOrNull() ?: return null
-            if (hour !in 0..23 || minute !in 0..59) return null
+            val meridiem = match.groupValues.getOrNull(3).orEmpty().lowercase(java.util.Locale.ROOT)
+            val normalizedHour = when (meridiem) {
+                "am" -> if (hour in 1..12) hour % 12 else return null
+                "pm" -> if (hour in 1..12) (hour % 12) + 12 else return null
+                else -> hour
+            }
+            if (normalizedHour !in 0..23 || minute !in 0..59) return null
             return ParsedAssistantCommand(
-                AssistantCommand.SetAlarm(hour, minute, null),
+                AssistantCommand.SetAlarm(normalizedHour, minute, null),
                 CommandRisk.SENSITIVE
             )
         }
