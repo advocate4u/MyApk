@@ -30,6 +30,8 @@ jobs:
         run: |
           gradle --no-daemon :app:processDebugManifest
           python3 scripts/check_no_internet_permission.py app/build/intermediates
+      - name: Validate safe installer shell syntax
+        run: bash -n scripts/safe_install_apk.sh scripts/verify_apk_before_install.sh
       - name: Run Android lint scan
         run: gradle --no-daemon :app:lintDebug
       - name: Run unit tests
