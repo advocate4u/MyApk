@@ -23,6 +23,7 @@ import android.text.InputType
 import android.speech.tts.TextToSpeech
 import java.util.Locale
 import com.myapk.assistant.core.config.AssistantSettings
+import com.myapk.assistant.security.SecurityStore
 
 class MainActivity : Activity() {
     private lateinit var editor: EditText
@@ -35,6 +36,13 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Thread {
+            try {
+                SecurityStore(applicationContext).use { it.auditLog.append("APP_SESSION_STARTED") }
+            } catch (error: Exception) {
+                android.util.Log.e("MyAssistSecurity", "Encrypted audit log could not be opened", error)
+            }
+        }.start()
         buildUi()
         tts = TextToSpeech(this) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
