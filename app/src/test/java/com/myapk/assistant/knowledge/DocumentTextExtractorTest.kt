@@ -16,6 +16,14 @@ class DocumentTextExtractorTest {
         } finally { file.delete() }
     }
 
+    @Test fun capsLargePlainTextWithoutReadingTheWholeFile() {
+        val file = File.createTempFile("myassist-", ".txt")
+        try {
+            file.writeText("x".repeat(DocumentTextExtractor.MAX_CHARS + 10_000))
+            assertEquals(DocumentTextExtractor.MAX_CHARS, DocumentTextExtractor.extract(file).length)
+        } finally { file.delete() }
+    }
+
     @Test fun extractsDocxParagraphTextLocally() {
         val file = File.createTempFile("myassist-", ".docx")
         try {
