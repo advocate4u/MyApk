@@ -13,8 +13,8 @@ import android.graphics.Typeface
 
 /** Guided setup and live status for the optional keyboard visibility accessibility service. */
 class KeyboardSetupActivity : Activity() {
-    private val ink = Color.rgb(25, 45, 75)
-    private val muted = Color.rgb(90, 105, 125)
+    private val ink = MyAssistDesign.INK
+    private val muted = MyAssistDesign.MUTED
     private var accessibilityStatus: TextView? = null
     private var overlayStatus: TextView? = null
     private var overallStatus: TextView? = null
@@ -23,16 +23,27 @@ class KeyboardSetupActivity : Activity() {
         super.onCreate(savedInstanceState)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(20, 24, 20, 20)
-            setBackgroundColor(Color.rgb(246, 248, 251))
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+            setBackgroundColor(MyAssistDesign.PAGE)
+            setOnApplyWindowInsetsListener { view, insets ->
+                val bars = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R)
+                    insets.getInsets(android.view.WindowInsets.Type.systemBars()) else null
+                view.setPadding(
+                    (bars?.left ?: insets.systemWindowInsetLeft) + dp(18),
+                    (bars?.top ?: insets.systemWindowInsetTop) + dp(8),
+                    (bars?.right ?: insets.systemWindowInsetRight) + dp(18),
+                    (bars?.bottom ?: insets.systemWindowInsetBottom) + dp(8)
+                )
+                insets
+            }
         }
         val scrollContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val scroll = ScrollView(this).apply { addView(scrollContent) }
+        val scroll = ScrollView(this).apply { clipToPadding = false; overScrollMode = android.view.View.OVER_SCROLL_NEVER; addView(scrollContent) }
         scrollContent.addView(actionButton("← Back") { finish() })
         scrollContent.addView(TextView(this).apply {
             text = "Keyboard detection setup"
-            textSize = 24f
-            typeface = Typeface.DEFAULT_BOLD
+            textSize = 28f
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
             setTextColor(ink)
         })
         scrollContent.addView(TextView(this).apply {
@@ -84,6 +95,7 @@ class KeyboardSetupActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(actionButton("← Back") { finish() })
         setContentView(root)
+        root.requestApplyInsets()
     }
 
     override fun onResume() {
@@ -96,8 +108,8 @@ class KeyboardSetupActivity : Activity() {
             text = "$title\nChecking…"
             textSize = 14f
             setTextColor(ink)
-            setPadding(14, 12, 14, 12)
-            setBackgroundColor(Color.WHITE)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            background = MyAssistDesign.cardBackground(this@KeyboardSetupActivity)
         }
         val lp = LinearLayout.LayoutParams(-1, -2)
         lp.bottomMargin = 8
@@ -108,8 +120,8 @@ class KeyboardSetupActivity : Activity() {
     private fun section(parent: LinearLayout, text: String) {
         parent.addView(TextView(this).apply {
             this.text = text
-            textSize = 17f
-            typeface = Typeface.DEFAULT_BOLD
+            textSize = 16f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(ink)
             setPadding(0, 16, 0, 6)
         })
@@ -119,9 +131,13 @@ class KeyboardSetupActivity : Activity() {
         text = label
         isAllCaps = false
         textSize = 14f
-        setTextColor(ink)
+        minHeight = dp(52)
+        setTextColor(MyAssistDesign.ACCENT)
+        background = MyAssistDesign.ripple(this@KeyboardSetupActivity, MyAssistDesign.buttonBackground(this@KeyboardSetupActivity))
         setOnClickListener { action() }
     }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
 
     private fun isServiceEnabled(): Boolean {
         val accessibilityGloballyEnabled = Settings.Secure.getInt(
