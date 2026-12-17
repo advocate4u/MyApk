@@ -240,7 +240,7 @@ class EdgeHandleService : Service() {
         val scrollPanel = android.widget.ScrollView(this).apply {
             isFillViewport = false
             clipToPadding = false
-            addView(card, android.widget.ScrollView.LayoutParams(-1, -2))
+            addView(card, android.view.ViewGroup.LayoutParams(-1, -2))
         }
         val params = WindowManager.LayoutParams(
             dp(268), panelHeight,
