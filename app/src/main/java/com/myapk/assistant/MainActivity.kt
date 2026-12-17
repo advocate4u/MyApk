@@ -127,16 +127,34 @@ class MainActivity : Activity() {
                         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
                         val details = TextView(this).apply { text = file.name + "\\n" + String.format(Locale.ROOT, "%.1f MB", file.length() / 1048576.0); textSize = 13f; setPadding(4,10,4,10) }
                         row.addView(details, LinearLayout.LayoutParams(0,-2,1f))
-                        row.addView(button("Preview") {
-                            try {
-                                val extracted = com.myapk.assistant.knowledge.DocumentTextExtractor.extract(file)
-                                android.app.AlertDialog.Builder(this@MainActivity).setTitle("Extracted text • " + file.name)
-                                    .setMessage(if (extracted.isBlank()) "No readable text found." else extracted)
-                                    .setPositiveButton("Close", null).show()
-                            } catch (error: Exception) {
-                                android.app.AlertDialog.Builder(this@MainActivity).setTitle("Text preview unavailable")
-                                    .setMessage(error.message ?: "This file cannot be extracted on this device yet.")
-                                    .setPositiveButton("OK", null).show()
+                        row.addView(button("Preview / OCR") {
+                            toast("Processing locally on this phone…")
+                            speechExecutor.execute {
+                                val extracted = runCatching {
+                                    val name = file.name.lowercase()
+                                    if (name.endsWith(".pdf") || name.endsWith(".png") ||
+                                        name.endsWith(".jpg") || name.endsWith(".jpeg") ||
+                                        name.endsWith(".webp")) {
+                                        com.myapk.assistant.knowledge.OfflineDocumentOcr.extract(this@MainActivity, file)
+                                    } else {
+                                        com.myapk.assistant.knowledge.DocumentTextExtractor.extract(file)
+                                    }
+                                }
+                                runOnUiThread {
+                                    if (isFinishing || isDestroyed) return@runOnUiThread
+                                    if (extracted.isSuccess) {
+                                        val text = extracted.getOrThrow()
+                                        android.app.AlertDialog.Builder(this@MainActivity)
+                                            .setTitle("Local extraction • " + file.name)
+                                            .setMessage(if (text.isBlank()) "No readable text found." else text)
+                                            .setPositiveButton("Close", null).show()
+                                    } else {
+                                        android.app.AlertDialog.Builder(this@MainActivity)
+                                            .setTitle("Text preview unavailable")
+                                            .setMessage(extracted.exceptionOrNull()?.message ?: "This file could not be processed locally.")
+                                            .setPositiveButton("OK", null).show()
+                                    }
+                                }
                             }
                         })
                         row.addView(button("Delete") { android.app.AlertDialog.Builder(this@MainActivity).setTitle("Delete local document?").setMessage(file.name).setNegativeButton("Cancel",null).setPositiveButton("Delete") { _, _ -> if (file.delete()) { toast("Document deleted from this device."); buildUi() } else toast("Could not delete document.") }.show() })
