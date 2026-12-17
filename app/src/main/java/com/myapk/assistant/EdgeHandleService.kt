@@ -176,11 +176,11 @@ class EdgeHandleService : Service() {
         fun dp(value: Int) = (value * density).toInt()
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setPadding(dp(14), dp(14), dp(14), dp(12))
             background = GradientDrawable().apply {
-                setColor(Color.argb(245, 250, 252, 255))
-                cornerRadius = dp(18).toFloat()
-                setStroke(dp(1), Color.rgb(205, 215, 228))
+                setColor(Color.argb(250, 255, 255, 255))
+                cornerRadius = dp(22).toFloat()
+                setStroke(dp(1), Color.rgb(218, 228, 240))
             }
             elevation = dp(12).toFloat()
         }
@@ -192,10 +192,10 @@ class EdgeHandleService : Service() {
             contentDescription = "MyAssist quick actions"
         })
         card.addView(TextView(this).apply {
-            text = "What would you like to do?"
+            text = "Your private quick actions"
             textSize = 12f
-            setTextColor(Color.DKGRAY)
-            setPadding(0, dp(2), 0, dp(8))
+            setTextColor(Color.rgb(103, 119, 140))
+            setPadding(0, dp(2), 0, dp(12))
         })
         card.addView(action("🎙  Dictate", "Open MyAssist to dictate text") {
             removePanel()
@@ -213,6 +213,15 @@ class EdgeHandleService : Service() {
             removePanel()
             startActivity(Intent(this, SecretaryActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         })
+        card.addView(action("▤  Knowledge Studio", "Open your local document library") {
+            removePanel()
+            startActivity(Intent(this, MainActivity::class.java).putExtra("myassist_open_tab", "Knowledge")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+        })
+        card.addView(action("⚙  Phone controls", "Open Bluetooth, Wi-Fi, flashlight and device controls") {
+            removePanel()
+            startActivity(Intent(this, PhoneControlActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        })
         card.addView(TextView(this).apply {
             text = "Close"
             textSize = 13f
@@ -223,12 +232,12 @@ class EdgeHandleService : Service() {
             setOnClickListener { removePanel() }
         })
         card.measure(
-            android.view.View.MeasureSpec.makeMeasureSpec(dp(232), android.view.View.MeasureSpec.AT_MOST),
+            android.view.View.MeasureSpec.makeMeasureSpec(dp(268), android.view.View.MeasureSpec.AT_MOST),
             android.view.View.MeasureSpec.makeMeasureSpec(resources.displayMetrics.heightPixels, android.view.View.MeasureSpec.AT_MOST)
         )
         val panelHeight = card.measuredHeight
         val params = WindowManager.LayoutParams(
-            dp(232), WindowManager.LayoutParams.WRAP_CONTENT,
+            dp(268), WindowManager.LayoutParams.WRAP_CONTENT,
             if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
@@ -253,11 +262,18 @@ class EdgeHandleService : Service() {
     private fun action(label: String, description: String, click: () -> Unit) =
         TextView(this).apply {
             text = label
-            textSize = 15f
-            setTextColor(Color.rgb(35, 55, 80))
-            setPadding(0, 12, 0, 12)
+            textSize = 14f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(Color.rgb(35, 65, 98))
+            setPadding(dp(12), dp(12), dp(10), dp(12))
+            background = MyAssistDesign.buttonBackground(this@EdgeHandleService)
             contentDescription = description
             isFocusable = true
+            val params = LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(3)
+                bottomMargin = dp(3)
+            }
+            layoutParams = params
             setOnClickListener { click() }
         }
 
