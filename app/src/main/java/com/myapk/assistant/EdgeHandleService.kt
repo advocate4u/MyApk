@@ -27,7 +27,7 @@ class EdgeHandleService : Service() {
         createNotificationChannel()
         val notification = if (Build.VERSION.SDK_INT >= 26) {
             Notification.Builder(this, CHANNEL)
-                .setContentTitle("My Assistant is ready")
+                .setContentTitle("MyAssist is ready")
                 .setContentText("Tap the floating edge handle to open your assistant.")
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setOngoing(true)
@@ -35,7 +35,7 @@ class EdgeHandleService : Service() {
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
-                .setContentTitle("My Assistant is ready")
+                .setContentTitle("MyAssist is ready")
                 .setContentText("Tap the floating edge handle to open your assistant.")
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setOngoing(true)
@@ -62,7 +62,7 @@ class EdgeHandleService : Service() {
         if (handle != null || !android.provider.Settings.canDrawOverlays(this)) return
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         val view = TextView(this).apply {
-            text = "M"
+            text = "A"
             textSize = 18f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
