@@ -306,9 +306,9 @@ class PhoneControlActivity : Activity() {
         fun matches(vararg phrases: String) = phrases.any { phrase -> text.contains(phrase) }
         when {
             matches("torch", "flashlight", "टॉर्च", "फ्लैशलाइट", "बत्ती", "टॉर्च जलाओ", "टॉर्च बंद") -> {
-                val wantsOff = Regex("""\\b(off|disable)\\b""").containsMatchIn(text) ||
+                val wantsOff = Regex("""\b(off|disable)\b""").containsMatchIn(text) ||
                     matches("turn off", "switch off", "बंद", "ऑफ", "बंद कर")
-                val wantsOn = Regex("""\\b(on|enable)\\b""").containsMatchIn(text) ||
+                val wantsOn = Regex("""\b(on|enable)\b""").containsMatchIn(text) ||
                     matches("turn on", "switch on", "जलाओ", "चालू", "चालू कर", "ऑन")
                 when {
                     wantsOff -> setTorch(false)
