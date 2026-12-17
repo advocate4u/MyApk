@@ -4,20 +4,24 @@ import android.app.*
 import android.content.Context
 import android.content.Intent
 import android.graphics.PixelFormat
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.WindowManager
+import android.widget.LinearLayout
 import android.widget.TextView
-import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import com.myapk.assistant.core.config.AssistantSettings
 
 class EdgeHandleService : Service() {
     private var windowManager: WindowManager? = null
     private var handle: TextView? = null
+    private var panel: LinearLayout? = null
+    private var handleParams: WindowManager.LayoutParams? = null
+    private var panelParams: WindowManager.LayoutParams? = null
     private var startX = 0
     private var startY = 0
     private var touchX = 0f
@@ -28,20 +32,14 @@ class EdgeHandleService : Service() {
         super.onCreate()
         createNotificationChannel()
         val notification = if (Build.VERSION.SDK_INT >= 26) {
-            Notification.Builder(this, CHANNEL)
-                .setContentTitle("MyAssist is ready")
-                .setContentText("Tap the floating edge handle to open your assistant.")
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setOngoing(true)
-                .build()
+            Notification.Builder(this, CHANNEL).setContentTitle("MyAssist is ready")
+                .setContentText("Tap the floating A to open quick actions.")
+                .setSmallIcon(android.R.drawable.ic_dialog_info).setOngoing(true).build()
         } else {
             @Suppress("DEPRECATION")
-            Notification.Builder(this)
-                .setContentTitle("MyAssist is ready")
-                .setContentText("Tap the floating edge handle to open your assistant.")
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setOngoing(true)
-                .build()
+            Notification.Builder(this).setContentTitle("MyAssist is ready")
+                .setContentText("Tap the floating A to open quick actions.")
+                .setSmallIcon(android.R.drawable.ic_dialog_info).setOngoing(true).build()
         }
         startForeground(NOTIFICATION_ID, notification)
         showHandle()
@@ -50,6 +48,7 @@ class EdgeHandleService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             getSharedPreferences("assistant", MODE_PRIVATE).edit().putBoolean("edge_enabled", false).apply()
+            removePanel()
             removeHandle()
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
@@ -71,17 +70,16 @@ class EdgeHandleService : Service() {
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
+            contentDescription = "MyAssist floating assistant. Tap to open quick actions."
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Color.rgb(28, 65, 110))
             }
             alpha = settings.floatingOpacity / 100f
             elevation = 8f
-            setPadding(0, 0, 0, 0)
         }
         val params = WindowManager.LayoutParams(
-            size,
-            size,
+            size, size,
             if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
@@ -107,13 +105,14 @@ class EdgeHandleService : Service() {
                     params.x = (startX - dx).coerceAtLeast(0)
                     params.y = (startY + dy).coerceAtLeast(0)
                     windowManager?.updateViewLayout(view, params)
+                    panelParams?.let { p ->
+                        p.y = params.y
+                        runCatching { windowManager?.updateViewLayout(panel, p) }
+                    }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (!dragged) {
-                        val open = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                        startActivity(open)
-                    }
+                    if (!dragged) togglePanel()
                     true
                 }
                 else -> false
@@ -122,14 +121,117 @@ class EdgeHandleService : Service() {
         try {
             windowManager?.addView(view, params)
             handle = view
+            handleParams = params
         } catch (_: Exception) {
             handle = null
         }
     }
 
+    private fun togglePanel() {
+        if (panel != null) {
+            removePanel()
+            return
+        }
+        val settings = AssistantSettings.load(this)
+        if (!settings.floatingPanelEnabled) {
+            openAssistant()
+            return
+        }
+        val density = resources.displayMetrics.density
+        fun dp(value: Int) = (value * density).toInt()
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = GradientDrawable().apply {
+                setColor(Color.argb(245, 250, 252, 255))
+                cornerRadius = dp(18).toFloat()
+                setStroke(dp(1), Color.rgb(205, 215, 228))
+            }
+            elevation = dp(12).toFloat()
+        }
+        card.addView(TextView(this).apply {
+            text = "MyAssist"
+            textSize = 18f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(25, 45, 75))
+            contentDescription = "MyAssist quick actions"
+        })
+        card.addView(TextView(this).apply {
+            text = "What would you like to do?"
+            textSize = 12f
+            setTextColor(Color.DKGRAY)
+            setPadding(0, dp(2), 0, dp(8))
+        })
+        card.addView(action("🎙  Dictate", "Open MyAssist to dictate text") {
+            removePanel()
+            openAssistant(ACTION_DICTATE)
+        })
+        card.addView(action("✍  Write or improve", "Open writing assistance") {
+            removePanel()
+            openAssistant()
+        })
+        card.addView(action("📋  Clipboard helper", "Open MyAssist clipboard tools") {
+            removePanel()
+            openAssistant(ACTION_CLIPBOARD)
+        })
+        card.addView(TextView(this).apply {
+            text = "Close"
+            textSize = 13f
+            gravity = Gravity.END
+            setTextColor(Color.rgb(35, 75, 125))
+            setPadding(0, dp(10), 0, dp(2))
+            contentDescription = "Close MyAssist quick actions"
+            setOnClickListener { removePanel() }
+        })
+        val params = WindowManager.LayoutParams(
+            dp(232), WindowManager.LayoutParams.WRAP_CONTENT,
+            if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.END
+            x = dp(8 + settings.floatingSizeDp)
+            y = handleParams?.y ?: dp(420)
+        }
+        try {
+            windowManager?.addView(card, params)
+            panel = card
+            panelParams = params
+        } catch (_: Exception) {
+            panel = null
+            panelParams = null
+            openAssistant()
+        }
+    }
+
+    private fun action(label: String, description: String, click: () -> Unit) =
+        TextView(this).apply {
+            text = label
+            textSize = 15f
+            setTextColor(Color.rgb(35, 55, 80))
+            setPadding(0, 12, 0, 12)
+            contentDescription = description
+            isFocusable = true
+            setOnClickListener { click() }
+        }
+
+    private fun openAssistant(action: String? = null) {
+        val intent = Intent(this, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        action?.let { intent.putExtra(EXTRA_QUICK_ACTION, it) }
+        startActivity(intent)
+    }
+
+    private fun removePanel() {
+        try { panel?.let { windowManager?.removeView(it) } } catch (_: Exception) {}
+        panel = null
+        panelParams = null
+    }
+
     private fun removeHandle() {
         try { handle?.let { windowManager?.removeView(it) } } catch (_: Exception) {}
         handle = null
+        handleParams = null
     }
 
     private fun createNotificationChannel() {
@@ -140,6 +242,7 @@ class EdgeHandleService : Service() {
     }
 
     override fun onDestroy() {
+        removePanel()
         removeHandle()
         super.onDestroy()
     }
@@ -148,6 +251,9 @@ class EdgeHandleService : Service() {
 
     companion object {
         const val ACTION_STOP = "com.myapk.assistant.STOP_EDGE_HANDLE"
+        const val EXTRA_QUICK_ACTION = "com.myapk.assistant.QUICK_ACTION"
+        const val ACTION_DICTATE = "dictate"
+        const val ACTION_CLIPBOARD = "clipboard"
         private const val CHANNEL = "my_assistant_edge"
         private const val NOTIFICATION_ID = 7401
     }
