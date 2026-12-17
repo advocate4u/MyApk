@@ -642,10 +642,28 @@ class MainActivity : Activity() {
      * until the user reviews the proposal and taps Continue.
      */
     private fun reviewLocalInstruction(input: String) {
-        val parsed = LocalCommandRouter.parse(input)
-        if (parsed == null) {
-            toast("I could not safely understand that instruction. Try a simple Hindi or English command.")
-            return
+        val parsed = when (val understanding = com.myapk.assistant.automation.AssistantCoordinator.understand(input)) {
+            is com.myapk.assistant.automation.AssistantUnderstanding.Ready -> understanding.request
+            is com.myapk.assistant.automation.AssistantUnderstanding.NeedsDetails -> {
+                android.app.AlertDialog.Builder(this)
+                    .setTitle("A little more detail is needed")
+                    .setMessage(understanding.prompt)
+                    .setPositiveButton("OK", null)
+                    .show()
+                return
+            }
+            com.myapk.assistant.automation.AssistantUnderstanding.InvalidInput -> {
+                toast("Enter an instruction first. Instructions must be under 1,000 characters.")
+                return
+            }
+            com.myapk.assistant.automation.AssistantUnderstanding.Unsupported -> {
+                android.app.AlertDialog.Builder(this)
+                    .setTitle("I can't perform that instruction yet")
+                    .setMessage("This offline build supports a limited set of commands: calls and message drafts to saved contacts, alarms, calendar, secretary reminders, phone-control settings, Wi-Fi and Bluetooth settings. It does not yet understand arbitrary conversation.")
+                    .setPositiveButton("OK", null)
+                    .show()
+                return
+            }
         }
         val contactName = when (val command = parsed.command) {
             is AssistantCommand.OpenDialer -> command.contactName
