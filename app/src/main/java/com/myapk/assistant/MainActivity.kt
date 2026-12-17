@@ -37,6 +37,8 @@ class MainActivity : Activity() {
     private var listening = false
     private var offlineRecorder: OfflineAudioRecorder? = null
     private val speechExecutor = Executors.newSingleThreadExecutor()
+    // Document OCR/import work must not queue behind time-sensitive microphone recording.
+    private val knowledgeExecutor = Executors.newSingleThreadExecutor()
     private val speechModels by lazy { SpeechModelStore(this) }
     private val speechModelRequestCode = 2402
     private val knowledgeRequestCode = 2403
@@ -136,7 +138,7 @@ class MainActivity : Activity() {
                             toast("Add a document to Knowledge Studio first.")
                         } else {
                             toast("Searching documents locally…")
-                            speechExecutor.execute {
+                            knowledgeExecutor.execute {
                                 val passages = mutableListOf<com.myapk.assistant.knowledge.KnowledgePassage>()
                                 val skipped = mutableListOf<String>()
                                 docs.forEach { file ->
@@ -182,7 +184,7 @@ class MainActivity : Activity() {
                         row.addView(details, LinearLayout.LayoutParams(0,-2,1f))
                         row.addView(button("Preview / OCR") {
                             toast("Processing locally on this phone…")
-                            speechExecutor.execute {
+                            knowledgeExecutor.execute {
                                 val extracted = runCatching { extractKnowledgeText(file) }
                                 runOnUiThread {
                                     if (isFinishing || isDestroyed) return@runOnUiThread
@@ -209,7 +211,7 @@ class MainActivity : Activity() {
                                     .setNegativeButton("Cancel", null)
                                     .setPositiveButton("Encrypt & replace") { _, _ ->
                                         toast("Encrypting and verifying locally…")
-                                        speechExecutor.execute {
+                                        knowledgeExecutor.execute {
                                             val encrypted = File(knowledgeDir, file.name + ".enc")
                                             var deleted = false
                                             val result = runCatching {
@@ -263,7 +265,7 @@ class MainActivity : Activity() {
                                 .setNegativeButton("Cancel", null)
                                 .setPositiveButton("Delete") { _, _ ->
                                     toast("Deleting document locally…")
-                                    speechExecutor.execute {
+                                    knowledgeExecutor.execute {
                                         val result = runCatching {
                                             com.myapk.assistant.security.SecurityStore(applicationContext).use { security ->
                                                 val dispatch = security.actionDispatcher.dispatch(
@@ -511,7 +513,7 @@ class MainActivity : Activity() {
             data?.data?.let { if (uris.isEmpty()) uris.add(it) }
             if (uris.isEmpty()) return
             toast("Copying documents into private app storage…")
-            speechExecutor.execute {
+            knowledgeExecutor.execute {
                 val outcomes = uris.map { uri ->
                     runCatching {
                         val displayName = contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
@@ -770,7 +772,7 @@ class MainActivity : Activity() {
                     return@setOnClickListener
                 }
                 toast("Searching your local documents and preparing the draft…")
-                speechExecutor.execute {
+                knowledgeExecutor.execute {
                     val query = listOf(request.subject, request.background, questionList.joinToString(" "))
                         .joinToString(" ").take(4_000)
                     val passages = knowledgeDir.listFiles()
@@ -812,6 +814,7 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         offlineRecorder?.stop()
         speechExecutor.shutdownNow()
+        knowledgeExecutor.shutdownNow()
         recognizer?.destroy()
         recognizer = null
         tts?.stop()
