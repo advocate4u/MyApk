@@ -1,9 +1,9 @@
 # MyAssist status — implementation tracker
 
-**Implementation commit tested:** `a89f2de2ec04de6122e97a943eb75b50c8f41197`  
+**Earlier tested baseline:** `a89f2de2ec04de6122e97a943eb75b50c8f41197`  
 **GitHub Actions run:** https://github.com/advocate4u/MyApk/actions/runs/50025108492  
 **CI result:** PASS — merged-manifest network check, unit tests, debug APK build and artifact upload all completed successfully.  
-**Device result:** **Not verified on device** — no physical Samsung Galaxy S21 FE test has been performed. The latest UI and Knowledge Studio commits are being validated by CI; see the Actions page for current run status.
+**Device result:** **Not verified on device** — no physical Samsung Galaxy S21 FE test has been performed. Recent Knowledge Studio changes (XLSX extraction, legacy-file encryption migration and picker updates) are under CI validation; see the Actions page for current run status.
 
 ## UI and Knowledge Studio progress
 
@@ -11,7 +11,7 @@
 |---|---|---|
 | Four-tab app navigation: Home, Assistant, Knowledge, Settings | Implemented in UI | `MainActivity.buildUi()` |
 | Assistant writing/dictation workspace | Implemented UI; offline speech runtime partial | Uses the imported local Whisper model path; requires device testing |
-| Knowledge document picker for PDF, DOCX, TXT and images | Implemented | Android Storage Access Framework; multi-select |
+| Knowledge document picker for PDF, DOCX, XLSX, TXT and images | Implemented | Android Storage Access Framework; multi-select |
 | Copy selected documents into app-private encrypted storage | Implemented in code; CI validation pending | `app/src/main/java/com/myapk/assistant/knowledge/KnowledgeDocumentStore.kt` — `KnowledgeDocumentStore`; streaming AES-GCM with Android Keystore key; 100 MB per-file cap |
 | Knowledge document list and delete | Implemented UI | Shows local files and allows explicit deletion |
 | PDF/image OCR | Implemented in code; CI/device validation pending | Bundled on-device Latin and Devanagari models; scanned PDFs rendered page-by-page locally |\n| Local passage search with page references | Implemented in code; CI validation pending | `app/src/main/java/com/myapk/assistant/knowledge/KnowledgeSearchEngine.kt` — `KnowledgeSearchEngine`; currently lexical retrieval over extracted passages |\n| Embeddings, semantic RAG and AI-generated answers | Missing | No local embedding model or offline LLM is connected |
@@ -19,11 +19,13 @@
 | Full visual design polish, adaptive layouts and accessibility audit | Partial | Basic native views; device QA still required |
 
 | Offline TXT / Markdown / CSV text extraction | Implemented | Local extraction with output size cap |
-| Offline DOCX text extraction | Implemented | Reads `word/document.xml`; XML external entities disabled |
+| Offline DOCX text extraction | Implemented | Reads `word/document.xml`; XML external entities disabled; bounded ZIP/XML parsing |
+| Offline XLSX text extraction | Implemented in code; CI validation pending | Reads shared/inline strings and cached values from multiple worksheets; bounded ZIP/XML parsing; no formula recalculation |
 | Knowledge preview action | Implemented | Shows extracted text or an honest unsupported-format message |
 | Atomic document import | Implemented | Temporary copy then rename; 100 MB cap |
 | PDF/image OCR | Implemented in code; CI/device validation pending | `app/src/main/java/com/myapk/assistant/knowledge/OfflineDocumentOcr.kt` — `OfflineDocumentOcr`; uses Android `PdfRenderer` and bundled ML Kit Latin+Devanagari model |\n| Local source passage retrieval | Implemented in code; CI validation pending | `app/src/main/java/com/myapk/assistant/knowledge/KnowledgeSearchEngine.kt` — `KnowledgeSearchEngine`; deterministic lexical ranking with page marker retention |\n| Encrypted document import and transient decryption | Implemented in code; CI validation pending | `app/src/main/java/com/myapk/assistant/knowledge/KnowledgeDocumentStore.kt` — `KnowledgeDocumentStore`; plaintext cache is deleted after processing and stale remnants cleaned on next use |
-| Automated extractor tests | Added | TXT, DOCX and explicit PDF unsupported behavior; CI validation pending |
+| Automated extractor tests | Added | TXT, DOCX and XLSX fixtures; PDF path is delegated to the on-device OCR processor; CI validation pending |
+| Legacy plaintext document migration | Implemented in code; CI validation pending | `KnowledgeDocumentStore.encryptLegacyCopy()` verifies the encrypted copy by decrypting and comparing SHA-256 before UI offers plaintext deletion after explicit confirmation |
 
 ## Implemented
 
@@ -54,8 +56,8 @@
 | Encrypted settings recovery UX | Partial | `app/src/main/java/com/myapk/assistant/data/SecurePreferencesStore.kt` — `SecureStoreRecoveryRequiredException` preserves ciphertext, but a user-facing recovery/reset flow is not yet implemented |
 | SQLCipher lifecycle | Partial | `app/src/main/java/com/myapk/assistant/data/EncryptedDatabase.kt` — `EncryptedDatabase` opens the encrypted DB; schema versioning, migrations, corruption handling and key rotation remain |
 | Audit error handling | Partial | `app/src/main/java/com/myapk/assistant/MainActivity.kt` — `MainActivity.onCreate()` records a session event on a background thread and logs initialization failure; a user-visible audit health state and broader action-event integration remain |
-| Confirmation enforcement | Partial | `app/src/main/java/com/myapk/assistant/security/ActionRisk.kt` — `ConfirmationEngine` policy exists but is not yet wired to a central automation/action dispatcher |
-| Prompt-injection enforcement | Partial | `app/src/main/java/com/myapk/assistant/security/PromptInjectionFirewall.kt` — origin policy exists; future document/LLM/action pipelines must call it before dispatch |
+| Confirmation enforcement | Partial | `app/src/main/java/com/myapk/assistant/security/ActionDispatcher.kt` — policy gate is implemented and exposed by `SecurityStore`; it still needs wiring to a future automation intent pipeline and real external actions |
+| Prompt-injection enforcement | Partial | `app/src/main/java/com/myapk/assistant/security/PromptInjectionFirewall.kt` and `ActionDispatcher.kt` — dispatcher blocks DOCUMENT and MODEL_OUTPUT origins; future document/LLM/action pipelines must use this dispatcher before execution |
 | Speech | Partial / deliberately blocked | `app/src/main/java/com/myapk/assistant/MainActivity.kt` — `MainActivity.startDictation()` warns and blocks Android `SpeechRecognizer`; it is not treated as offline |
 | Thermal and memory governor | Partial | `app/src/main/java/com/myapk/assistant/core/performance/RuntimePolicy.kt` — basic power/low-RAM policy exists; thermal callbacks, memory pressure handling and model unload logic remain |
 
@@ -69,7 +71,7 @@
 | Knowledge Studio OCR | Implemented in code; CI/device validation pending | `app/src/main/java/com/myapk/assistant/knowledge/OfflineDocumentOcr.kt` — `OfflineDocumentOcr` |\n| Embeddings, semantic retrieval and offline answer generation | Missing | Current search is lexical and returns source passages only; no model-generated answers |
 | Custom keyboard / IME insertion | Missing | No `InputMethodService` class or IME service registration in `app/src/main/AndroidManifest.xml` |
 | Accessibility-based cross-app insertion | Missing | No accessibility service class or service registration in `app/src/main/AndroidManifest.xml` |
-| Central automation dispatcher | Missing | No action-dispatcher implementation under `app/src/main/java/com/myapk/assistant/automation/` |
+| Full automation intent pipeline | Missing | Security policy dispatcher exists at `app/src/main/java/com/myapk/assistant/security/ActionDispatcher.kt`; no natural-language intent planner or app-action adapters are connected yet |
 | Quick Settings tile and Samsung side-key integration | Missing | No `TileService` or side-key integration class in `app/src/main/AndroidManifest.xml` |
 | Encrypted backup/restore and complete deletion workflow | Missing | No backup/restore implementation under `app/src/main/java/com/myapk/assistant/` |
 | Physical device verification | Missing | No S21 FE device test report exists |
@@ -91,7 +93,7 @@
 
 - The app manifest and merged dependency manifest were checked in CI; the merged manifest contains no `android.permission.INTERNET`.
 - The app blocks Android `SpeechRecognizer` because the system speech provider cannot be assumed offline. Offline `whisper.cpp` is Phase 2 work.
-- Durable assistant settings are AES-GCM encrypted before being written to DataStore. The AES key is Android Keystore-backed.\n- Newly imported Knowledge Studio files are encrypted at rest with streaming AES-256-GCM using a separate Android Keystore key; plaintext is created only in a private temporary cache during local extraction and deleted afterward. Older pre-encryption imports are labeled as legacy plaintext and remain until the user deletes or reimports them.
+- Durable assistant settings are AES-GCM encrypted before being written to DataStore. The AES key is Android Keystore-backed.\n- Newly imported Knowledge Studio files are encrypted at rest with streaming AES-256-GCM using a separate Android Keystore key; plaintext is created only in a private temporary cache during local extraction and deleted afterward. Older pre-encryption imports are labeled as legacy plaintext; the user can explicitly request a verified encryption migration, and the original is removed only after successful verification.
 - The SQLCipher database key is randomly generated and wrapped by an Android Keystore AES-GCM key.
 - If a Keystore key becomes unavailable, encrypted settings/database key ciphertext is preserved and the app must require explicit recovery/reset. It must not silently replace the key and pretend old data is recoverable.
 - No cloud AI or network speech fallback is implemented.
@@ -101,7 +103,7 @@
 1. Replace the synchronous settings compatibility facade with suspend/Flow-based DataStore access.
 2. Add a user-facing key invalidation and encrypted-data recovery/reset screen.
 3. Add SQLCipher schema versioning, migrations, corruption handling and key rotation.
-4. Wire confirmation and prompt-injection policies into the future central action dispatcher before any automation is enabled.
+4. Connect the existing `ActionDispatcher` policy gate to every future automation adapter before enabling autonomous actions.
 5. Add instrumented tests for real Android Keystore invalidation and SQLCipher persistence on-device.
 6. Verify runtime behaviour, overlay permissions, battery use, thermal response and data migration on the actual Samsung Galaxy S21 FE.
 
