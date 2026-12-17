@@ -72,6 +72,11 @@ class SecretaryActivity : Activity() {
         eventNotes = field(content, "Notes (optional)", 3)
         eventDuration = field(content, "Duration in minutes (5–1440; default 60)")
         eventDuration?.setText("60")
+        eventDuration?.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = updateEventDateTimeLabel()
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        })
         content.addView(action("Choose date and time") { chooseEventDateTime() })
         eventDateTimeLabel = TextView(this).apply {
             textSize = 13f
@@ -192,9 +197,14 @@ class SecretaryActivity : Activity() {
     }
 
     private fun updateEventDateTimeLabel() {
-        val formatted = android.text.format.DateFormat.format("EEE, dd MMM yyyy • HH:mm", selectedStart)
-        val minutes = eventDuration?.text?.toString()?.toIntOrNull()?.takeIf { it in 5..1440 } ?: 60
-        eventDateTimeLabel?.text = "Selected start: $formatted | Duration: $minutes min"
+        val startText = android.text.format.DateFormat.format("EEE, dd MMM yyyy • HH:mm", selectedStart)
+        val minutes = eventDuration?.text?.toString()?.toIntOrNull()?.takeIf { it in 5..1440 }
+        val durationText = minutes?.let { "$it min" } ?: "Enter 5–1440 min"
+        val endText = minutes?.let {
+            val end = (selectedStart.clone() as Calendar).apply { add(Calendar.MINUTE, it) }
+            android.text.format.DateFormat.format("EEE, dd MMM yyyy • HH:mm", end)
+        } ?: "—"
+        eventDateTimeLabel?.text = "Start: $startText\\nEnd: $endText\\nDuration: $durationText"
     }
 
     private fun setAlarm() {
