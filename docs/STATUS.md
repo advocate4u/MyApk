@@ -14,7 +14,7 @@
 | Knowledge document picker for PDF, DOCX, TXT and images | Implemented | Android Storage Access Framework; multi-select |
 | Copy selected documents into app-private storage | Implemented | 100 MB per-file import cap; import results reported |
 | Knowledge document list and delete | Implemented UI | Shows local files and allows explicit deletion |
-| PDF/image OCR | Implemented in code; CI/device validation pending | Bundled on-device Latin and Devanagari models; scanned PDFs rendered page-by-page locally |\n| Search indexing, embeddings, RAG and page-cited answers | Missing | OCR text is preview-only; retrieval pipeline is not yet connected |
+| PDF/image OCR | Implemented in code; CI/device validation pending | Bundled on-device Latin and Devanagari models; scanned PDFs rendered page-by-page locally |\n| Local passage search with page references | Implemented in code; CI validation pending | `app/src/main/java/com/myapk/assistant/knowledge/KnowledgeSearchEngine.kt` — `KnowledgeSearchEngine`; currently lexical retrieval over extracted passages |\n| Embeddings, semantic RAG and AI-generated answers | Missing | No local embedding model or offline LLM is connected |
 | Full AI chat and source-grounded drafting | Missing | Requires offline LLM runtime and retrieval pipeline |
 | Full visual design polish, adaptive layouts and accessibility audit | Partial | Basic native views; device QA still required |
 
@@ -22,7 +22,7 @@
 | Offline DOCX text extraction | Implemented | Reads `word/document.xml`; XML external entities disabled |
 | Knowledge preview action | Implemented | Shows extracted text or an honest unsupported-format message |
 | Atomic document import | Implemented | Temporary copy then rename; 100 MB cap |
-| PDF/image OCR | Implemented in code; CI/device validation pending | `app/src/main/java/com/myapk/assistant/knowledge/OfflineDocumentOcr.kt` — `OfflineDocumentOcr`; uses Android `PdfRenderer` and bundled ML Kit Latin/Devanagari OCR |
+| PDF/image OCR | Implemented in code; CI/device validation pending | `app/src/main/java/com/myapk/assistant/knowledge/OfflineDocumentOcr.kt` — `OfflineDocumentOcr`; uses Android `PdfRenderer` and bundled ML Kit Latin+Devanagari model |\n| Local source passage retrieval | Implemented in code; CI validation pending | `app/src/main/java/com/myapk/assistant/knowledge/KnowledgeSearchEngine.kt` — `KnowledgeSearchEngine`; deterministic lexical ranking with page marker retention |
 | Automated extractor tests | Added | TXT, DOCX and explicit PDF unsupported behavior; CI validation pending |
 
 ## Implemented
@@ -66,7 +66,7 @@
 | Offline LLM runtime and model manager | Missing | No implementation under `app/src/main/java/com/myapk/assistant/core-ai/` |
 | whisper.cpp offline speech recognition | Missing (Phase 2) | No implementation under `app/src/main/java/com/myapk/assistant/core-speech/` |
 | Verified local Hindi/English speech packs | Missing | No local speech model/pack manager under `app/src/main/java/com/myapk/assistant/core-speech/` |
-| Knowledge Studio OCR | Implemented in code; CI/device validation pending | `app/src/main/java/com/myapk/assistant/knowledge/OfflineDocumentOcr.kt` — `OfflineDocumentOcr` |\n| Embeddings and RAG | Missing | No local embedding/index/retrieval pipeline yet |
+| Knowledge Studio OCR | Implemented in code; CI/device validation pending | `app/src/main/java/com/myapk/assistant/knowledge/OfflineDocumentOcr.kt` — `OfflineDocumentOcr` |\n| Embeddings, semantic retrieval and offline answer generation | Missing | Current search is lexical and returns source passages only; no model-generated answers |
 | Custom keyboard / IME insertion | Missing | No `InputMethodService` class or IME service registration in `app/src/main/AndroidManifest.xml` |
 | Accessibility-based cross-app insertion | Missing | No accessibility service class or service registration in `app/src/main/AndroidManifest.xml` |
 | Central automation dispatcher | Missing | No action-dispatcher implementation under `app/src/main/java/com/myapk/assistant/automation/` |
