@@ -1,4 +1,4 @@
-# My Assistant
+# MyAssist
 
 A standalone Android companion assistant for Hindi and English text tasks. Package: `com.myapk.assistant`.
 
@@ -12,7 +12,7 @@ A standalone Android companion assistant for Hindi and English text tasks. Packa
 - Opt-in restoration after device reboot where Android permits the foreground service start. Android battery/background policies can still stop the service.
 
 ## Build
-GitHub Actions builds a debug APK on pushes to `main`. Download the `MyAssistant-debug` artifact from the Actions run.
+GitHub Actions builds a debug APK on pushes to `main`. Download the `MyAssist-debug` artifact from the Actions run.
 
 ## Samsung Galaxy S21 FE
 The floating handle uses Android's overlay permission and foreground-service APIs. It is a separate companion app, not a Samsung Keyboard plugin or a replacement for Samsung Edge Panels. Samsung/Android may restrict overlays or background services depending on settings and power management. Physical-device testing is still required.
