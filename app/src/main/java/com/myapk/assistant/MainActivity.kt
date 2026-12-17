@@ -244,8 +244,8 @@ class MainActivity : Activity() {
                         background = MyAssistDesign.fieldBackground(this@MainActivity)
                     }
                     content.addView(editor, LinearLayout.LayoutParams(-1, dp(230)))
-                    content.addView(sectionLabel("PHONE INSTRUCTIONS", "Type a simple Hindi or English instruction. MyAssist interprets it locally, then asks you to review before opening a system app."))
-                    commandInput = EditText(this).apply {
+                    content.addView(sectionLabel("PHONE INSTRUCTIONS", "Speak a command or type one. Say a contact name instead of entering a number; MyAssist looks it up on your phone and asks you to confirm."))
+                    val commandEditor = EditText(this).apply {
                         hint = "Say: Call Mom / Text Rahul saying I am late / Turn on flashlight / Set alarm for 7:30"
                         minLines = 2
                         maxLines = 3
@@ -254,7 +254,8 @@ class MainActivity : Activity() {
                         setTextColor(Color.rgb(35,52,75))
                         background = MyAssistDesign.fieldBackground(this@MainActivity)
                     }
-                    content.addView(commandInput, LinearLayout.LayoutParams(-1, dp(82)).apply { topMargin = dp(8) })
+                    commandInput = commandEditor
+                    content.addView(commandEditor, LinearLayout.LayoutParams(-1, dp(82)).apply { topMargin = dp(8) })
                     content.addView(button("Review instruction") { reviewLocalInstruction(commandInput?.text?.toString().orEmpty()) })
                     content.addView(TextView(this).apply {
                         text = "Try: Call Mom • Text Rahul saying I am running late • turn on flashlight • open Wi-Fi • remind me to call Dad. Contact lookup requires your permission. Calls and messages still open for your final approval."
@@ -264,7 +265,7 @@ class MainActivity : Activity() {
                     })
                     content.addView(sectionLabel("VOICE INPUT", "Offline dictation needs a speech model imported from your phone."))
                     val voiceActions = LinearLayout(this).apply {
-                        orientation = LinearLayout.HORIZONTAL
+                        orientation = LinearLayout.VERTICAL
                         gravity = Gravity.CENTER_VERTICAL
                         setPadding(0, dp(8), 0, dp(4))
                     }
@@ -279,7 +280,7 @@ class MainActivity : Activity() {
                         contentDescription = "Start offline voice dictation"
                         setOnClickListener { if (listening) stopDictation() else startDictation() }
                     }
-                    voiceActions.addView(micButton, LinearLayout.LayoutParams(0, -2, 1f))
+                    voiceActions.addView(micButton, LinearLayout.LayoutParams(-1, -2))
                     voiceActions.addView(button("🎙 Voice phone command") {
                         voiceCommandMode = true
                         startDictation()
@@ -1068,9 +1069,11 @@ class MainActivity : Activity() {
                 val result = WhisperNative.transcribe(model.file.absolutePath, pcm, lang)
                 runOnUiThread {
                     if (result.startsWith("ERROR:")) {
+                        voiceCommandMode = false
                         updateMicUi("Transcription failed. Check the model and available memory.")
                         toast("Offline transcription failed. Check the model file and available memory.")
                     } else if (result.isBlank()) {
+                        voiceCommandMode = false
                         updateMicUi("No speech detected. Tap the microphone to try again.")
                         toast("No speech detected. Please try again.")
                     } else {
