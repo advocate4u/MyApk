@@ -83,7 +83,7 @@ class PhoneControlActivity : Activity() {
         scrollContent.addView(command)
         scrollContent.addView(actionButton("Run instruction") { runQuickInstruction(command?.text?.toString().orEmpty()) })
         scrollContent.addView(TextView(this).apply {
-            text = "Quick instructions currently support flashlight control and opening the relevant Android settings panel. Other actions below use the system's approved controls."
+            text = "Quick instructions recognise common English and Hindi phrases for flashlight, Bluetooth, Wi-Fi, mobile data, hotspot, airplane mode, brightness, volume, location, DND and battery saver. Android may require you to finish the action in its system panel."
             textSize = 12f
             setTextColor(muted)
             setPadding(0, 4, 0, 12)
@@ -290,18 +290,26 @@ class PhoneControlActivity : Activity() {
     private fun runQuickInstruction(raw: String) {
         val text = raw.trim().lowercase()
         if (text.isBlank()) { toast("Enter an instruction first."); return }
+        fun matches(vararg phrases: String) = phrases.any { phrase -> text.contains(phrase) }
         when {
-            text.contains("torch") || text.contains("flashlight") || text.contains("टॉर्च") -> toggleTorch()
-            text.contains("bluetooth") || text.contains("ब्लूटूथ") || text.contains("earbud") || text.contains("pair") -> openPanel("android.settings.panel.action.BLUETOOTH", Settings.ACTION_BLUETOOTH_SETTINGS)
-            text.contains("wi-fi") || text.contains("wifi") || text.contains("वाई फाई") || text.contains("internet") -> openPanel("android.settings.panel.action.INTERNET_CONNECTIVITY", Settings.ACTION_WIFI_SETTINGS)
-            text.contains("mobile data") || text.contains("sim") || text.contains("मोबाइल डेटा") -> openSettings(Settings.ACTION_DATA_ROAMING_SETTINGS)
-            text.contains("hotspot") -> openSettings("android.settings.TETHER_SETTINGS")
-            text.contains("airplane") -> openSettings(Settings.ACTION_AIRPLANE_MODE_SETTINGS)
-            text.contains("brightness") -> openSettings(Settings.ACTION_DISPLAY_SETTINGS)
-            text.contains("volume") -> showVolumeControl()
-            text.contains("location") -> openSettings(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
-            text.contains("dnd") || text.contains("do not disturb") -> openSettings(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
-            text.contains("battery saver") -> openSettings(Settings.ACTION_BATTERY_SAVER_SETTINGS)
+            matches("torch", "flashlight", "टॉर्च", "फ्लैशलाइट", "बत्ती जलाओ", "बत्ती बंद") -> toggleTorch()
+            matches("bluetooth", "ब्लूटूथ", "earbud", "pair", "connect device", "डिवाइस जोड़", "पेयर", "कनेक्ट ब्लूटूथ") ->
+                openPanel("android.settings.panel.action.BLUETOOTH", Settings.ACTION_BLUETOOTH_SETTINGS)
+            matches("wi-fi", "wifi", "वाई फाई", "वाई-फाई", "internet", "इंटरनेट", "नेटवर्क जोड़") ->
+                openPanel("android.settings.panel.action.INTERNET_CONNECTIVITY", Settings.ACTION_WIFI_SETTINGS)
+            matches("mobile data", "sim", "मोबाइल डेटा", "मोबाइल इंटरनेट", "सिम सेटिंग", "डेटा चालू", "डेटा बंद") ->
+                openSettings(Settings.ACTION_DATA_ROAMING_SETTINGS)
+            matches("hotspot", "हॉटस्पॉट", "टेथरिंग", "वाई फाई शेयर") -> openSettings("android.settings.TETHER_SETTINGS")
+            matches("airplane", "flight mode", "एयरप्लेन", "हवाई जहाज मोड", "फ्लाइट मोड") ->
+                openSettings(Settings.ACTION_AIRPLANE_MODE_SETTINGS)
+            matches("brightness", "screen light", "ब्राइटनेस", "स्क्रीन रोशनी", "स्क्रीन की रोशनी") ->
+                openSettings(Settings.ACTION_DISPLAY_SETTINGS)
+            matches("volume", "आवाज़", "आवाज", "वॉल्यूम", "ध्वनि") -> showVolumeControl()
+            matches("location", "लोकेशन", "स्थान", "जीपीएस", "gps") -> openSettings(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+            matches("dnd", "do not disturb", "डू नॉट डिस्टर्ब", "परेशान न करें", "डिस्टर्ब") ->
+                openSettings(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+            matches("battery saver", "power saving", "बैटरी सेवर", "बैटरी बचत", "पावर सेविंग") ->
+                openSettings(Settings.ACTION_BATTERY_SAVER_SETTINGS)
             else -> toast("I couldn't safely map that instruction yet. Use the control cards below.")
         }
     }
