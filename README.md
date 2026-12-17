@@ -35,10 +35,13 @@ The APK audit verifies package ID, version metadata, absence of INTERNET permiss
 
 CI cannot verify Samsung One UI behavior. Follow [the device acceptance checklist](docs/DEVICE-ACCEPTANCE.md) on the target phone. Overlay behavior, accessibility paste, clipboard replacement, reboot restoration, microphone recording, offline Hindi/English transcription, offline TTS and encrypted-document migration all require physical testing.
 
+- Personal secretary hand-offs for dialer, SMS composer, calendar events/reminders, alarms and messaging/calendar apps. MyAssist does not silently place calls, send SMS, read private messages or bypass Android confirmation screens.
+
 ## Known limitations
 
 - No full local LLM is integrated. RTI drafting uses a fixed template and lexical source retrieval.
 - Wake-word activation is not implemented/verified.
+- Secretary actions hand off to Android apps. MyAssist does not independently sync/read SMS, manage calls in the background, or guarantee that a calendar/alarm provider is installed.
 - Offline dictation requires the user to import a compatible model; recognition quality and memory use depend on that model and device.
 - Keyboard detection, floating-window behavior and cursor insertion require Android settings and physical-device verification.
 - Audit/security primitives are not a substitute for a full independent security review.

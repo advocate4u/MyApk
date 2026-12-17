@@ -133,6 +133,7 @@ class MainActivity : Activity() {
                     })
                     content.addView(button("▤  Open Knowledge Studio") { show("Knowledge") })
                     content.addView(button("⚙  Phone Control Center") { startActivity(Intent(this@MainActivity, PhoneControlActivity::class.java)) })
+                    content.addView(button("📅  Personal secretary") { startActivity(Intent(this@MainActivity, SecretaryActivity::class.java)) })
                     content.addView(button("◉  Enable floating assistant") { enableEdgeHandle() })
                     content.addView(TextView(this).apply {
                         text = "PRIVATE BY DESIGN  •  OFFLINE PROCESSING  •  HINDI + ENGLISH"

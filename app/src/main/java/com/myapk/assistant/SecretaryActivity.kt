@@ -1,0 +1,164 @@
+package com.myapk.assistant
+
+import android.app.Activity
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.provider.CalendarContract
+import android.view.Gravity
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import java.util.Calendar
+
+/**
+ * Personal secretary entry points. Sensitive communication remains in the user's chosen
+ * Android app: MyAssist opens a dialer/composer/editor and never silently calls or sends.
+ */
+class SecretaryActivity : Activity() {
+    private val ink = 0xff19345a.toInt()
+    private val muted = 0xff5c697b.toInt()
+    private var phone: EditText? = null
+    private var message: EditText? = null
+    private var alarmTime: EditText? = null
+    private var eventTitle: EditText? = null
+    private var eventLocation: EditText? = null
+    private var eventNotes: EditText? = null
+    private var selectedStart = Calendar.getInstance().apply { add(Calendar.HOUR_OF_DAY, 1); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0) }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(0xfff6f8fb.toInt()) }
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(20, 20, 20, 18) }
+        val scroll = ScrollView(this).apply { addView(content) }
+        content.addView(TextView(this).apply { text = "Personal secretary"; textSize = 25f; setTextColor(ink); setTypeface(null, android.graphics.Typeface.BOLD) })
+        content.addView(TextView(this).apply {
+            text = "Create reminders and meetings, set alarms, or open your phone's communication apps. Android keeps the final action under your control."
+            textSize = 14f; setTextColor(muted); setPadding(0, 8, 0, 16)
+        })
+
+        section(content, "Calls & messages")
+        phone = field(content, "Phone number")
+        content.addView(action("Open dialer") { dial() })
+        message = field(content, "SMS message (optional)", 3)
+        content.addView(action("Open SMS composer") { composeSms() })
+        content.addView(action("Open messaging app / inbox") {
+            launch(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING), "No messaging app is available.")
+        })
+        content.addView(TextView(this).apply {
+            text = "Privacy: MyAssist does not read SMS or call logs. Calls and messages are handed to Android's dialer or messaging app; you review and complete them there."
+            textSize = 12f; setTextColor(muted); setPadding(0, 4, 0, 12)
+        })
+
+        section(content, "Calendar & reminders")
+        eventTitle = field(content, "Meeting / reminder title")
+        eventLocation = field(content, "Location (optional)")
+        eventNotes = field(content, "Notes (optional)", 3)
+        content.addView(action("Choose date and time") { chooseEventDateTime() })
+        content.addView(action("Create calendar event / reminder") { createCalendarEvent() })
+        content.addView(action("Open calendar") {
+            launch(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR), "No calendar app is available.")
+        })
+
+        section(content, "Alarms")
+        alarmTime = field(content, "Alarm time (24-hour HH:mm, e.g. 07:30)")
+        content.addView(action("Set alarm") { setAlarm() })
+        content.addView(TextView(this).apply {
+            text = "Android may show a confirmation screen. MyAssist does not silently send messages, place calls, or alter alarms without the system app."
+            textSize = 12f; setTextColor(muted); setPadding(0, 12, 0, 12)
+        })
+        val footer = LinearLayout(this).apply { gravity = Gravity.CENTER; setPadding(8, 6, 8, 8) }
+        footer.addView(action("← Back to MyAssist") { finish() })
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(footer)
+        setContentView(root)
+    }
+
+    private fun section(parent: LinearLayout, title: String) {
+        parent.addView(TextView(this).apply {
+            text = title; textSize = 18f; setTextColor(ink); setTypeface(null, android.graphics.Typeface.BOLD)
+            setPadding(0, 18, 0, 8)
+        })
+    }
+
+    private fun field(parent: LinearLayout, hintText: String, lines: Int = 1): EditText {
+        val edit = EditText(this).apply {
+            hint = hintText; textSize = 15f; minLines = lines; maxLines = if (lines == 1) 2 else 5
+            setPadding(12, 8, 12, 8); setBackgroundColor(android.graphics.Color.WHITE)
+        }
+        parent.addView(edit)
+        return edit
+    }
+
+    private fun action(label: String, run: () -> Unit): Button = Button(this).apply {
+        text = label; isAllCaps = false; textSize = 14f; setOnClickListener { run() }
+    }
+
+    private fun dial() {
+        val number = phone?.text?.toString()?.trim().orEmpty()
+        if (number.isBlank()) { toast("Enter a phone number first."); return }
+        launch(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))), "The phone dialer is unavailable.")
+    }
+
+    private fun composeSms() {
+        val number = phone?.text?.toString()?.trim().orEmpty()
+        val body = message?.text?.toString().orEmpty()
+        val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(number)))
+            .putExtra("sms_body", body)
+        launch(intent, "No SMS composer is available.")
+    }
+
+    private fun chooseEventDateTime() {
+        val now = selectedStart
+        DatePickerDialog(this, { _, year, month, day ->
+            TimePickerDialog(this, { _, hour, minute ->
+                selectedStart.set(year, month, day, hour, minute, 0)
+                toast("Event time: " + android.text.format.DateFormat.format("EEE, dd MMM yyyy • HH:mm", selectedStart))
+            }, now.get(Calendar.HOUR_OF_DAY), now.get(Calendar.MINUTE), true).show()
+        }, now.get(Calendar.YEAR), now.get(Calendar.MONTH), now.get(Calendar.DAY_OF_MONTH)).show()
+    }
+
+    private fun createCalendarEvent() {
+        val title = eventTitle?.text?.toString()?.trim().orEmpty()
+        if (title.isBlank()) { toast("Enter a meeting or reminder title."); return }
+        val begin = selectedStart.timeInMillis
+        val end = begin + 60L * 60L * 1000L
+        val intent = Intent(Intent.ACTION_INSERT).setData(CalendarContract.Events.CONTENT_URI)
+            .putExtra(CalendarContract.Events.TITLE, title)
+            .putExtra(CalendarContract.Events.EVENT_LOCATION, eventLocation?.text?.toString().orEmpty())
+            .putExtra(CalendarContract.Events.DESCRIPTION, eventNotes?.text?.toString().orEmpty())
+            .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, begin)
+            .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end)
+        launch(intent, "No calendar app can create this event.")
+    }
+
+    private fun setAlarm() {
+        val raw = alarmTime?.text?.toString()?.trim().orEmpty()
+        val match = Regex("^(\\d{1,2}):(\\d{2})$").matchEntire(raw)
+        val hour = match?.groupValues?.get(1)?.toIntOrNull()
+        val minute = match?.groupValues?.get(2)?.toIntOrNull()
+        if (hour == null || minute == null || hour !in 0..23 || minute !in 0..59) {
+            toast("Enter alarm time in 24-hour HH:mm format, for example 07:30."); return
+        }
+        val label = eventTitle?.text?.toString()?.trim().orEmpty().ifBlank { "MyAssist reminder" }
+        val intent = Intent(android.provider.AlarmClock.ACTION_SET_ALARM)
+            .putExtra(android.provider.AlarmClock.EXTRA_HOUR, hour)
+            .putExtra(android.provider.AlarmClock.EXTRA_MINUTES, minute)
+            .putExtra(android.provider.AlarmClock.EXTRA_MESSAGE, label)
+            .putExtra(android.provider.AlarmClock.EXTRA_SKIP_UI, false)
+        launch(intent, "No alarm app is available.")
+    }
+
+    private fun launch(intent: Intent, failure: String) {
+        try { startActivity(intent) } catch (_: ActivityNotFoundException) { toast(failure) }
+        catch (_: SecurityException) { toast("Android blocked this action. Use the phone's system app.") }
+    }
+
+    private fun toast(value: String) = Toast.makeText(this, value, Toast.LENGTH_LONG).show()
+}

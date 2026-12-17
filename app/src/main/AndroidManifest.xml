@@ -23,6 +23,7 @@
         android:supportsRtl="true">
         <activity android:name=".KeyboardSetupActivity" android:exported="false" android:label="Keyboard detection setup" />
         <activity android:name=".PhoneControlActivity" android:exported="false" android:label="Phone Control Center" />
+        <activity android:name=".SecretaryActivity" android:exported="false" android:label="Personal secretary" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
