@@ -24,6 +24,23 @@ class DocumentTextExtractorTest {
         } finally { file.delete() }
     }
 
+    @Test fun rejectsOversizedUnselectedOfficeArchiveEntry() {
+        val file = File.createTempFile("myassist-", ".docx")
+        try {
+            ZipOutputStream(file.outputStream()).use { zip ->
+                zip.putNextEntry(ZipEntry("word/document.xml"))
+                zip.write("""<?xml version="1.0"?><document xmlns="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><body><p><r><t>safe text</t></r></p></body></document>""".toByteArray())
+                zip.closeEntry()
+                zip.putNextEntry(ZipEntry("word/media/ignored.bin"))
+                zip.write(ByteArray(8 * 1024 * 1024 + 1))
+                zip.closeEntry()
+            }
+            val error = runCatching { DocumentTextExtractor.extract(file) }.exceptionOrNull()
+            assertTrue(error is IllegalArgumentException)
+            assertTrue(error?.message.orEmpty().contains("safe extraction limit"))
+        } finally { file.delete() }
+    }
+
     @Test fun extractsDocxParagraphTextLocally() {
         val file = File.createTempFile("myassist-", ".docx")
         try {
