@@ -14,6 +14,9 @@ MyAssist is a standalone Android companion assistant for Hindi and English text 
 - On-device PDF/image OCR using bundled Devanagari/Latin recognition, with bounded page, image and output sizes.
 - Local lexical search with source filename and PDF page references. Extracted text is cached only in process memory with entry/size bounds; plaintext extraction is not persisted to disk.
 - English/Hindi RTI application template builder with optional locally retrieved source excerpts. This is deterministic formatting and lexical retrieval, not an LLM, model training or legal advice.
+- Deterministic offline Hindi/English command router. Every recognized instruction is shown in a review dialog and passed through the encrypted action dispatcher/audit log before Android hand-off.
+- Phone Control Center for flashlight, media volume, brightness (with system permission), Wi-Fi, Bluetooth pairing, mobile data/SIM, hotspot, airplane mode, NFC, location, DND and battery settings. Android system panels handle restricted radio changes.
+- Personal Secretary forms for dialer/SMS composer, calendar events/reminders and alarms. Meeting/reminder instructions prefill a reviewable title; the user chooses date/time and completes the calendar action.
 - Security action-risk checks and offline APK permission auditing.
 
 ## Offline and privacy guarantees
