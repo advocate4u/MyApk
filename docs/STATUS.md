@@ -18,6 +18,13 @@
 | Full AI chat and source-grounded drafting | Missing | Requires offline LLM runtime and retrieval pipeline |
 | Full visual design polish, adaptive layouts and accessibility audit | Partial | Basic native views; device QA still required |
 
+| Offline TXT / Markdown / CSV text extraction | Implemented | Local extraction with output size cap |
+| Offline DOCX text extraction | Implemented | Reads `word/document.xml`; XML external entities disabled |
+| Knowledge preview action | Implemented | Shows extracted text or an honest unsupported-format message |
+| Atomic document import | Implemented | Temporary copy then rename; 100 MB cap |
+| PDF text extraction / image OCR | Missing | Stored only; local extraction engine still needed |
+| Automated extractor tests | Added | TXT, DOCX and explicit PDF unsupported behavior; CI validation pending |
+
 ## Implemented
 
 | Capability | Status | Source file path and class |
