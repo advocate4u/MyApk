@@ -42,7 +42,8 @@ object LocalCommandRouter {
             Regex("""^(कॉल|फोन|मैसेज|संदेश)\s*(करो|करना|भेजो)?\s*(को)?\s*"""),
             ""
         )
-        candidate = candidate.replace(Regex("""\s+(को\s*)?(कॉल|फोन|करो|करना|भेजो)$"""), "")
+        candidate = candidate.replace(Regex("""\s+(कॉल|फोन|मैसेज)?\s*(करो|करना|भेजो)$"""), "")
+        candidate = candidate.replace(Regex("""\s+को$"""), "")
         candidate = candidate.trim().trim(',', '.', ' ')
         return candidate.takeIf { it.isNotBlank() && it.length <= 80 && it != raw.trim() }
     }
