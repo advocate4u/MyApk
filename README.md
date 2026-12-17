@@ -3,7 +3,8 @@
 A standalone Android companion app for Hindi and English dictation and text assistance. Package: `com.myapk.assistant`.
 
 ## Features
-- Hindi (hi-IN) and English (en-IN) speech dictation using the Android speech service installed on the phone.
+- Hindi (hi-IN) and English (en-IN) speech dictation using Android's configured speech-recognition service.
+- Read-aloud / text-to-speech using the phone's already installed default Android TTS engine (such as Samsung or Google TTS); no TTS engine is bundled in this APK and no separate TTS app is required if a compatible engine is already enabled.
 - Editable text area.
 - Basic whitespace and line-break cleanup.
 - Small offline Roman-Hindi word conversion helper (not a full transliteration engine or translation service).
