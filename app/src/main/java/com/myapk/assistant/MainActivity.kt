@@ -122,14 +122,14 @@ class MainActivity : Activity() {
     }
 
     private fun buildUi() {
-        window.statusBarColor = Color.rgb(243, 246, 251)
-        window.navigationBarColor = Color.rgb(243, 246, 251)
+        window.statusBarColor = MyAssistDesign.PAGE
+        window.navigationBarColor = MyAssistDesign.PAGE
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(12), dp(18), dp(10))
-            setBackgroundColor(Color.rgb(243,246,251))
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+            setBackgroundColor(MyAssistDesign.PAGE)
             // Android 15+ enforces edge-to-edge for targetSdk 35. Keep the header and
             // bottom tab bar inside the system-bar/gesture insets on Samsung One UI too.
             setOnApplyWindowInsetsListener { view, insets ->
@@ -168,16 +168,20 @@ class MainActivity : Activity() {
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(header)
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val scroll = ScrollView(this).apply { clipToPadding = false; setPadding(0, 0, 0, 8); addView(content) }
+        val scroll = ScrollView(this).apply { clipToPadding = false; isFillViewport = false; overScrollMode = View.OVER_SCROLL_NEVER; setPadding(0, 0, 0, dp(12)); addView(content) }
         var navView: LinearLayout? = null
         fun show(tab: String) {
             selectedTab = tab
             navView?.let { bar ->
                 for (index in 0 until bar.childCount) {
-                    val item = bar.getChildAt(index) as? Button ?: continue
+                    val item = bar.getChildAt(index) as? LinearLayout ?: continue
                     val active = item.tag == tab
-                    item.backgroundTintList = android.content.res.ColorStateList.valueOf(if (active) Color.rgb(224,235,250) else Color.TRANSPARENT)
-                    item.setTextColor(if (active) Color.rgb(25,76,135) else Color.rgb(104,116,134))
+                    item.background = if (active) MyAssistDesign.selectedNavBackground(this@MainActivity) else null
+                    for (childIndex in 0 until item.childCount) {
+                        (item.getChildAt(childIndex) as? TextView)?.setTextColor(
+                            if (active) MyAssistDesign.ACCENT else MyAssistDesign.MUTED
+                        )
+                    }
                 }
             }
             content.removeAllViews()
@@ -1008,9 +1012,9 @@ class MainActivity : Activity() {
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
         text = label; isAllCaps = false; textSize = 14f
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        setTextColor(Color.rgb(31, 68, 111))
-        background = MyAssistDesign.buttonBackground(this@MainActivity)
-        minHeight = 50; elevation = 1.5f; setPadding(16, 10, 16, 10)
+        setTextColor(MyAssistDesign.ACCENT)
+        background = MyAssistDesign.ripple(this@MainActivity, MyAssistDesign.buttonBackground(this@MainActivity))
+        minHeight = dp(52); elevation = dp(1).toFloat(); setPadding(dp(16), dp(10), dp(16), dp(10))
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 5; bottomMargin = 5 }
         setOnClickListener { action() }
     }
