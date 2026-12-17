@@ -253,6 +253,21 @@ class MainActivity : Activity() {
         setOnClickListener { action() }
     }
 
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 41) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                editor.post { startDictation() }
+            } else {
+                toast("Microphone permission is needed for dictation. You can still type and use the other tools.")
+            }
+        }
+    }
+
     private fun startDictation() {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             toast("No speech recognition service is available. Install/enable a speech service.")
