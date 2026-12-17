@@ -15,10 +15,8 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
 
 /**
- * Detects only whether Android's input-method window is visible.
- *
- * MyAssist does not read typed text, passwords, screen content, or UI node values.
- * The service sends a boolean signal to the floating overlay service.
+ * Detects keyboard visibility and handles explicit draft insertion requests.
+ * It never reads typed text, password values, or editable node contents.
  */
 class KeyboardVisibilityService : AccessibilityService() {
     private val queryReceiver = object : BroadcastReceiver() {
@@ -76,15 +74,20 @@ class KeyboardVisibilityService : AccessibilityService() {
             Toast.makeText(this, "Draft is empty or exceeds the insertion limit.", Toast.LENGTH_SHORT).show()
             return
         }
-        val target = rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-        if (target == null || !target.isEditable || target.isPassword) {
+        val activeRoot = rootInActiveWindow
+        val target = activeRoot?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+        activeRoot?.recycle()
+        if (target == null || !target.isEditable || target.isPassword ||
+            !target.isEnabled || !target.isVisibleToUser) {
             target?.recycle()
             Toast.makeText(this, "No safe editable field is focused. Draft was not inserted.", Toast.LENGTH_LONG).show()
             return
         }
         val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        clipboard.setPrimaryClip(ClipData.newPlainText("MyAssist draft", text))
-        val inserted = runCatching { target.performAction(AccessibilityNodeInfo.ACTION_PASTE) }.getOrDefault(false)
+        val inserted = runCatching {
+            clipboard.setPrimaryClip(ClipData.newPlainText("MyAssist draft", text))
+            target.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+        }.getOrDefault(false)
         target.recycle()
         Toast.makeText(
             this,
