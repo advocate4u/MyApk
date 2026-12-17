@@ -1243,32 +1243,49 @@ class MainActivity : Activity() {
     private fun selectedTtsLocale(): Locale =
         if (::language.isInitialized && language.selectedItemPosition == 1) Locale("hi", "IN") else Locale("en", "IN")
 
+    /**
+     * Prefer the requested language, then the phone's default language, then any
+     * already-installed offline voice. Samsung/Google engines often expose a
+     * voice for a different locale than the app's current language selection.
+     * Never trigger voice-data import automatically.
+     */
+    private fun installedOfflineVoice(engine: TextToSpeech): android.speech.tts.Voice? {
+        val voices = engine.voices.orEmpty().filterNot { it.isNetworkConnectionRequired }
+        if (voices.isEmpty()) return null
+        val requested = selectedTtsLocale()
+        val deviceLocale = Locale.getDefault()
+        return voices.firstOrNull { it.locale.language == requested.language && it.locale.country == requested.country }
+            ?: voices.firstOrNull { it.locale.language == requested.language }
+            ?: voices.firstOrNull { it.locale.language == deviceLocale.language && it.locale.country == deviceLocale.country }
+            ?: voices.firstOrNull { it.locale.language == deviceLocale.language }
+            ?: voices.firstOrNull { it.name == engine.defaultVoice?.name }
+            ?: voices.first()
+    }
+
     private fun updateTtsStatus() {
         val view = ttsStatusView ?: return
         val engine = tts
         if (!ttsReady || engine == null) {
-            view.text = "Phone TTS: initializing or unavailable. No extra voice engine is bundled."
+            view.text = "Phone TTS: connecting to the installed system speech engine…"
             return
         }
         val engineName = engine.defaultEngine ?: "System default"
-        val locale = selectedTtsLocale()
-        val offlineVoices = engine.voices.orEmpty().filter {
-            it.locale.language == locale.language && !it.isNetworkConnectionRequired
-        }
-        val offlineVoice = offlineVoices.firstOrNull { it.locale.country == locale.country }
-            ?: offlineVoices.firstOrNull()
-        view.text = if (offlineVoice != null) {
-            "Phone TTS: $engineName • ${offlineVoice.locale.displayName} • installed/offline voice available"
+        val voice = installedOfflineVoice(engine)
+        view.text = if (voice != null) {
+            "Phone TTS: $engineName • ${voice.locale.displayName} • installed voice ready"
         } else {
-            "Phone TTS: $engineName • no matching offline ${locale.displayName} voice detected. Check TTS settings."
+            "Phone TTS: $engineName • no installed offline voice is exposed by this engine."
         }
     }
 
     private fun openTtsSettings() {
+        // Open settings only. ACTION_INSTALL_TTS_DATA deliberately is not used:
+        // it launches the import/download screen and is not required to use an
+        // already-installed system voice.
         try {
             startActivity(Intent("com.android.settings.TTS_SETTINGS"))
         } catch (_: Exception) {
-            try { startActivity(Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)) }
+            try { startActivity(Intent(Settings.ACTION_SETTINGS)) }
             catch (_: Exception) { toast("Open Android Settings and search for Text-to-speech output.") }
         }
     }
@@ -1277,18 +1294,13 @@ class MainActivity : Activity() {
         val engine = tts
         if (!ttsReady || engine == null) {
             pendingSpeakAfterInit = true
-            toast("Preparing the phone's installed text-to-speech engine. Your read-aloud request will start when it is ready.")
+            toast("Connecting to your phone's installed text-to-speech engine…")
             return
         }
-        val locale = selectedTtsLocale()
-        val availableVoices = engine.voices.orEmpty().filter {
-            it.locale.language == locale.language && !it.isNetworkConnectionRequired
-        }
-        val voice = availableVoices.firstOrNull { it.locale.country == locale.country }
-            ?: availableVoices.firstOrNull()
+        val voice = installedOfflineVoice(engine)
         if (voice == null) {
             updateTtsStatus()
-            toast("No matching installed offline voice. Install/download it in the phone's TTS settings; MyAssist will not use an online voice.")
+            toast("No installed offline voice is available in the selected system TTS engine. Check Android Text-to-speech settings.")
             return
         }
         val value = editor.text.toString().trim()
@@ -1299,7 +1311,7 @@ class MainActivity : Activity() {
         engine.voice = voice
         engine.setSpeechRate(1.0f)
         val result = engine.speak(value, TextToSpeech.QUEUE_FLUSH, null, "myassist-read-aloud")
-        if (result == TextToSpeech.ERROR) toast("The installed phone TTS engine could not start playback.")
+        if (result == TextToSpeech.ERROR) toast("The phone's installed TTS engine could not start playback.")
     }
     private fun cleanText() {
         val cleaned = editor.text.toString().replace(Regex("[ \\t]+"), " ")
