@@ -26,6 +26,10 @@ import java.io.File
 import com.myapk.assistant.automation.AssistantCommand
 import com.myapk.assistant.automation.LocalCommandRouter
 import com.myapk.assistant.core.config.AssistantSettings
+import com.myapk.assistant.security.ActionDispatchResult
+import com.myapk.assistant.security.ActionRisk
+import com.myapk.assistant.security.InstructionOrigin
+import com.myapk.assistant.security.ProposedAction
 import com.myapk.assistant.security.SecurityStore
 import com.myapk.assistant.knowledge.KnowledgeTextCache
 import com.myapk.assistant.speech.OfflineAudioRecorder
