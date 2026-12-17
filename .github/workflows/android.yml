@@ -34,6 +34,24 @@ jobs:
         run: |
           bash -n scripts/safe_install_apk.sh
           bash -n scripts/verify_apk_before_install.sh
+      - name: Configure persistent debug signing key (optional)
+        if: ${{ secrets.MYASSIST_SIGNING_KEYSTORE_BASE64 != '' }}
+        env:
+          MYASSIST_SIGNING_KEYSTORE_BASE64: ${{ secrets.MYASSIST_SIGNING_KEYSTORE_BASE64 }}
+          MYASSIST_KEYSTORE_PASSWORD: ${{ secrets.MYASSIST_KEYSTORE_PASSWORD }}
+          MYASSIST_KEY_ALIAS: ${{ secrets.MYASSIST_KEY_ALIAS }}
+          MYASSIST_KEY_PASSWORD: ${{ secrets.MYASSIST_KEY_PASSWORD }}
+        run: |
+          echo "$MYASSIST_SIGNING_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/myassist-signing.jks"
+          echo "MYASSIST_KEYSTORE_PATH=$RUNNER_TEMP/myassist-signing.jks" >> "$GITHUB_ENV"
+          echo "MYASSIST_KEYSTORE_PASSWORD=$MYASSIST_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "MYASSIST_KEY_ALIAS=$MYASSIST_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "MYASSIST_KEY_PASSWORD=$MYASSIST_KEY_PASSWORD" >> "$GITHUB_ENV"
+      - name: Explain debug APK signing mode
+        run: |
+          if [[ -n "${MYASSIST_KEYSTORE_PATH:-}" ]]; then echo "Using configured persistent MyAssist signing key."
+          else echo "::warning::No persistent signing key configured. Debug APK uses this runner's temporary debug key and may not update an APK signed by another runner."
+          fi
       - name: Run Android lint scan
         run: gradle --no-daemon :app:lintDebug
       - name: Run unit tests
