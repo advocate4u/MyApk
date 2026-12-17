@@ -27,6 +27,7 @@ class RtiDraftBuilderTest {
         assertTrue(draft.contains("1. Provide copies of work orders"))
         assertTrue(draft.contains("Section 6(3)"))
         assertTrue(draft.contains("RTI Act.pdf, page 6"))
+        assertTrue(draft.contains("Extract: Section 6 text"))
         assertTrue(draft.contains("A. Mittal"))
     }
 
