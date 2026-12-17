@@ -57,7 +57,7 @@ class DocumentTextExtractorTest {
                 DocumentTextExtractor.extract(file)
                 throw AssertionError("PDF extraction should be reported unsupported.")
             } catch (expected: UnsupportedOperationException) {
-                assertTrue(expected.message!!.contains("not enabled"))
+                assertTrue(expected.message!!.contains("on-device OCR"))
             }
         } finally { file.delete() }
     }
