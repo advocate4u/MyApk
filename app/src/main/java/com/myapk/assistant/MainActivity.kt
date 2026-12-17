@@ -396,7 +396,7 @@ class MainActivity : Activity() {
         if (isKeyboardDetectionEnabled()) return
         android.app.AlertDialog.Builder(this)
             .setTitle("Enable keyboard detection")
-            .setMessage("To show the movable MyAssist button only while a keyboard is open, enable MyAssist under Android Accessibility settings. MyAssist checks keyboard visibility only; it does not read typed text or screen content.")
+            .setMessage("Enable MyAssist under Android Accessibility settings to detect the keyboard and support optional cursor insertion. MyAssist never reads typed text or field contents. Only after you confirm insertion, it checks editable/password flags and pastes your draft using the clipboard; this replaces the current clipboard.")
             .setNegativeButton("Later", null)
             .setPositiveButton("Open settings") { _, _ -> openKeyboardDetectionSettings() }
             .show()
@@ -641,6 +641,10 @@ class MainActivity : Activity() {
         toast("Copied")
     }
     private fun previewAndInsertAtCursor() {
+        if (!isKeyboardDetectionEnabled()) {
+            promptForKeyboardDetection()
+            return
+        }
         val draft = editor.text.toString()
         if (draft.isBlank()) {
             toast("Write or dictate a draft first.")
