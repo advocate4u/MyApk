@@ -740,11 +740,14 @@ class MainActivity : Activity() {
         val fee = field("Application fee / payment details (optional)", 2)
         val contact = field("Mobile / email (optional)", 2)
         val scroll = ScrollView(this).apply { addView(form) }
-        android.app.AlertDialog.Builder(this)
+        val dialog = android.app.AlertDialog.Builder(this)
             .setTitle("Create RTI application")
             .setView(scroll)
             .setNegativeButton("Cancel", null)
-            .setPositiveButton("Build draft") { _, _ ->
+            .setPositiveButton("Build draft", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val questionList = questions.text.toString().lines().map { it.trim() }.filter { it.isNotBlank() }
                 val request = com.myapk.assistant.knowledge.RtiDraftRequest(
                     applicantName = applicant.text.toString(),
@@ -764,7 +767,7 @@ class MainActivity : Activity() {
                 }
                 if (baseDraft.isFailure) {
                     toast(baseDraft.exceptionOrNull()?.message ?: "Please complete the required fields.")
-                    return@setPositiveButton
+                    return@setOnClickListener
                 }
                 toast("Searching your local documents and preparing the draft…")
                 speechExecutor.execute {
@@ -796,7 +799,8 @@ class MainActivity : Activity() {
                     }
                 }
             }
-            .show()
+        }
+        dialog.show()
     }
 
     private fun shareText() {
