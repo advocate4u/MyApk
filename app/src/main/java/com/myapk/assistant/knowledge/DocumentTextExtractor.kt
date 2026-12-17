@@ -12,7 +12,8 @@ import org.xml.sax.InputSource
 object DocumentTextExtractor {
     const val MAX_CHARS = 500_000
     private const val MAX_ZIP_ENTRY_BYTES = 8 * 1024 * 1024
-    private const val MAX_ZIP_TOTAL_BYTES = 24 * 1024 * 1024
+    private const val MAX_ZIP_TOTAL_BYTES = 32 * 1024 * 1024
+    private const val MAX_ZIP_ENTRIES = 2_048
 
     fun extract(file: File): String {
         require(file.isFile && file.length() > 0) { "Document is missing or empty." }
@@ -110,28 +111,31 @@ object DocumentTextExtractor {
     private fun readOfficeEntries(file: File): Map<String, String> {
         val entries = LinkedHashMap<String, String>()
         var totalBytes = 0
+        var entryCount = 0
         ZipInputStream(FileInputStream(file)).use { zip ->
             while (true) {
                 val entry = zip.nextEntry ?: break
-                if (!entry.isDirectory) {
-                    val shouldKeep = entry.name == "word/document.xml" ||
-                        entry.name == "xl/sharedStrings.xml" ||
-                        entry.name.matches(Regex("xl/worksheets/sheet[0-9]+\\.xml"))
-                    val output = if (shouldKeep) ByteArrayOutputStream() else null
-                    val buffer = ByteArray(8192)
-                    var entryBytes = 0
-                    while (true) {
-                        val count = zip.read(buffer)
-                        if (count < 0) break
-                        entryBytes += count
-                        totalBytes += count
-                        require(entryBytes <= MAX_ZIP_ENTRY_BYTES && totalBytes <= MAX_ZIP_TOTAL_BYTES) {
-                            "Office document expands beyond the safe extraction limit."
-                        }
-                        output?.write(buffer, 0, count)
+                entryCount++
+                require(entryCount <= MAX_ZIP_ENTRIES) { "Office document contains too many archive entries." }
+                val shouldKeep = !entry.isDirectory && (
+                    entry.name == "word/document.xml" ||
+                    entry.name == "xl/sharedStrings.xml" ||
+                    entry.name.matches(Regex("xl/worksheets/sheet[0-9]+\\.xml"))
+                )
+                val output = if (shouldKeep) ByteArrayOutputStream() else null
+                val buffer = ByteArray(8192)
+                var entryBytes = 0
+                while (true) {
+                    val count = zip.read(buffer)
+                    if (count < 0) break
+                    entryBytes += count
+                    totalBytes += count
+                    require(entryBytes <= MAX_ZIP_ENTRY_BYTES && totalBytes <= MAX_ZIP_TOTAL_BYTES) {
+                        "Office document expands beyond the safe extraction limit."
                     }
-                    if (output != null) entries[entry.name] = output.toString(StandardCharsets.UTF_8.name())
+                    output?.write(buffer, 0, count)
                 }
+                if (output != null) entries[entry.name] = output.toString(StandardCharsets.UTF_8.name())
                 zip.closeEntry()
             }
         }
