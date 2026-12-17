@@ -1,7 +1,7 @@
 # MyAssist status — Phase 0 and Phase 1
 
-**Implementation commit tested:** `102127d2b95bdb5d9391b1cca7d551dc2bf7ba26`  
-**GitHub Actions run:** https://github.com/advocate4u/MyApk/actions/runs/50023492317  
+**Implementation commit tested:** `a89f2de2ec04de6122e97a943eb75b50c8f41197`  
+**GitHub Actions run:** https://github.com/advocate4u/MyApk/actions/runs/50025108492  
 **CI result:** PASS — merged-manifest network check, unit tests, debug APK build and artifact upload all completed successfully.  
 **Device result:** **Not verified on device** — no physical Samsung Galaxy S21 FE test has been performed.
 
@@ -9,6 +9,7 @@
 
 | Capability | Status | Source file path and class |
 |---|---|---|
+| Android launcher icon from repository-root `MyAssistLogo.png` | Implemented | `app/src/main/AndroidManifest.xml` — `<application android:icon/android:roundIcon>`; `app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml` — adaptive icon; `app/src/main/res/drawable-nodpi/myassist_logo.png` — source artwork copy |
 | Main app shell, editor, writing and text utilities | Implemented | `app/src/main/java/com/myapk/assistant/MainActivity.kt` — `MainActivity` |
 | Floating handle and expandable quick-action panel | Implemented (prototype) | `app/src/main/java/com/myapk/assistant/EdgeHandleService.kt` — `EdgeHandleService` |
 | Conditional boot restoration | Implemented | `app/src/main/java/com/myapk/assistant/BootReceiver.kt` — `BootReceiver` |
@@ -63,7 +64,7 @@
 | Document/model-origin prompt-injection rule | PASS in CI | `app/src/test/java/com/myapk/assistant/security/PromptInjectionFirewallTest.kt` — `PromptInjectionFirewallTest` |
 | Merged-manifest INTERNET permission check | PASS in CI — no INTERNET permission found | `.github/workflows/android.yml` — `build` job; `scripts/check_no_internet_permission.py` |
 | Debug APK build | PASS in CI | `.github/workflows/android.yml` — `build` job |
-| Debug APK artifact upload | PASS in CI | Workflow artifact `MyAssistant-debug`, artifact ID `17101293305` |
+| Debug APK artifact upload | PASS in CI | Workflow artifact `MyAssistant-debug`, artifact ID `17100244027` |
 | Samsung Galaxy S21 FE runtime, overlay, thermal and battery tests | **Not verified on device** | No physical-device test performed |
 
 ## Offline and privacy guarantees
