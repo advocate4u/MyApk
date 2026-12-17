@@ -36,7 +36,7 @@ installed_base_apk() {
   if [[ -z "$remote" ]]; then
     return 1
   fi
-  "${ADB[@]}" pull "$remote" "$TMP_DIR/installed.apk" >/dev/null
+  "${ADB[@]}" pull "$remote" "$TMP_DIR/installed.apk" >/dev/null || return 2
   printf '%s\n' "$TMP_DIR/installed.apk"
 }
 
