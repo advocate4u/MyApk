@@ -122,6 +122,66 @@ class MainActivity : Activity() {
                     content.addView(button("＋ Add PDF / DOCX / TXT / image") { chooseKnowledgeDocuments() })
                     val docs = knowledgeDir.listFiles()?.filter { it.isFile }?.sortedByDescending { it.lastModified() }.orEmpty()
                     content.addView(TextView(this).apply { text = "${docs.size} saved document(s)"; textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setPadding(0,14,0,8) })
+                    val knowledgeQuery = EditText(this).apply {
+                        hint = "Search your saved Acts, rules and documents…"
+                        singleLine = true
+                        textSize = 15f
+                    }
+                    content.addView(knowledgeQuery)
+                    content.addView(button("Search local knowledge") {
+                        val query = knowledgeQuery.text.toString().trim()
+                        if (query.isBlank()) {
+                            toast("Enter a question or search phrase first.")
+                        } else if (docs.isEmpty()) {
+                            toast("Add a document to Knowledge Studio first.")
+                        } else {
+                            toast("Searching documents locally…")
+                            speechExecutor.execute {
+                                val passages = mutableListOf<com.myapk.assistant.knowledge.KnowledgePassage>()
+                                val skipped = mutableListOf<String>()
+                                docs.forEach { file ->
+                                    runCatching {
+                                        val name = file.name.lowercase()
+                                        val extracted = if (name.endsWith(".pdf") || name.endsWith(".png") ||
+                                            name.endsWith(".jpg") || name.endsWith(".jpeg") ||
+                                            name.endsWith(".webp")) {
+                                            com.myapk.assistant.knowledge.OfflineDocumentOcr.extract(this@MainActivity, file)
+                                        } else {
+                                            com.myapk.assistant.knowledge.DocumentTextExtractor.extract(file)
+                                        }
+                                        passages += com.myapk.assistant.knowledge.KnowledgeSearchEngine.passages(file.name, extracted)
+                                    }.onFailure { skipped += file.name }
+                                }
+                                val results = com.myapk.assistant.knowledge.KnowledgeSearchEngine.search(query, passages, 5)
+                                runOnUiThread {
+                                    if (isFinishing || isDestroyed) return@runOnUiThread
+                                    val message = buildString {
+                                        if (results.isEmpty()) append("No matching passages found in the locally readable documents.")
+                                        results.forEachIndexed { index, result ->
+                                            if (index > 0) append("\\n\\n")
+                                            append(result.passage.sourceName)
+                                            result.passage.pageNumber?.let { append(" • page ").append(it) }
+                                            append("\\n").append(result.passage.text)
+                                        }
+                                        if (skipped.isNotEmpty()) append("\\n\\nCould not read: ").append(skipped.joinToString())
+                                        append("\\n\\nThese are retrieved source passages, not an AI-generated legal opinion. Verify the original document before relying on it.")
+                                    }
+                                    val body = TextView(this@MainActivity).apply {
+                                        text = message
+                                        textSize = 14f
+                                        setTextIsSelectable(true)
+                                        setPadding(24, 16, 24, 16)
+                                    }
+                                    val scrollResults = ScrollView(this@MainActivity).apply { addView(body) }
+                                    android.app.AlertDialog.Builder(this@MainActivity)
+                                        .setTitle("Local knowledge results")
+                                        .setView(scrollResults)
+                                        .setPositiveButton("Close", null)
+                                        .show()
+                                }
+                            }
+                        }
+                    })
                     if (docs.isEmpty()) content.addView(TextView(this).apply { text = "No documents yet. Add an Act, rule, judgment, RTI reference or personal document."; textSize = 13f; setPadding(0,8,0,8) })
                     docs.forEach { file ->
                         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
