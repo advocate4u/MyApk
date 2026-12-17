@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="myassist_accessibility_description">Detects whether the keyboard is open so MyAssist can show or hide its floating button. It does not read typed text or screen content.</string>
+    <string name="myassist_accessibility_description">Detects keyboard visibility so MyAssist can show or hide its floating button. Only after you confirm an insertion, it checks editable/password flags and pastes your selected draft at the cursor. It never reads typed text or screen content. Insertion temporarily replaces the system clipboard.</string>
 </resources>
