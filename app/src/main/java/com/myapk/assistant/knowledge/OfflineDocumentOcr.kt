@@ -1,6 +1,5 @@
 package com.myapk.assistant.knowledge
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
@@ -8,7 +7,6 @@ import android.os.ParcelFileDescriptor
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.google.mlkit.vision.text.devanagari.DevanagariTextRecognizerOptions
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -26,18 +24,18 @@ object OfflineDocumentOcr {
     private const val MAX_IMAGE_EDGE = 1_800
     private const val TASK_TIMEOUT_SECONDS = 45L
 
-    fun extract(context: Context, file: File): String {
+    fun extract(file: File): String {
         require(file.isFile && file.length() > 0) { "Document is missing or empty." }
         val name = file.name.lowercase()
         return when {
-            name.endsWith(".pdf") -> extractPdf(context, file)
+            name.endsWith(".pdf") -> extractPdf(file)
             name.endsWith(".png") || name.endsWith(".jpg") ||
                 name.endsWith(".jpeg") || name.endsWith(".webp") -> extractImage(file)
             else -> throw UnsupportedOperationException("Offline OCR supports PDF and common image files only.")
         }.take(MAX_TEXT_CHARS).trim()
     }
 
-    private fun extractPdf(context: Context, file: File): String {
+    private fun extractPdf(file: File): String {
         val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
         descriptor.use { fd ->
             PdfRenderer(fd).use { renderer ->
@@ -101,24 +99,14 @@ object OfflineDocumentOcr {
 
     private fun recognize(bitmap: Bitmap): String {
         val input = InputImage.fromBitmap(bitmap, 0)
-        val latin = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-        val devanagari = TextRecognition.getClient(DevanagariTextRecognizerOptions.Builder().build())
-        try {
-            val latinText = Tasks.await(
-                latin.process(input), TASK_TIMEOUT_SECONDS, TimeUnit.SECONDS
+        // This bundled model recognizes both Latin and Devanagari scripts.
+        val recognizer = TextRecognition.getClient(DevanagariTextRecognizerOptions.Builder().build())
+        return try {
+            Tasks.await(
+                recognizer.process(input), TASK_TIMEOUT_SECONDS, TimeUnit.SECONDS
             ).text.trim()
-            val devanagariText = Tasks.await(
-                devanagari.process(input), TASK_TIMEOUT_SECONDS, TimeUnit.SECONDS
-            ).text.trim()
-            return when {
-                latinText.isBlank() -> devanagariText
-                devanagariText.isBlank() -> latinText
-                latinText == devanagariText -> latinText
-                else -> "$latinText\n\n[Devanagari recognition]\n$devanagariText"
-            }
         } finally {
-            latin.close()
-            devanagari.close()
+            recognizer.close()
         }
     }
 }
