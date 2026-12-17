@@ -235,7 +235,10 @@ class MainActivity : Activity() {
                                                         ),
                                                         com.myapk.assistant.security.ActionRisk.DESTRUCTIVE,
                                                         userConfirmed = true
-                                                    ) { deleted = file.delete() }
+                                                    ) {
+                                                        deleted = file.delete()
+                                                        check(deleted) { "Encrypted copy verified, but plaintext original could not be deleted; both copies remain." }
+                                                    }
                                                     check(removal == com.myapk.assistant.security.ActionDispatchResult.EXECUTED) {
                                                         "Security policy blocked plaintext removal."
                                                     }
