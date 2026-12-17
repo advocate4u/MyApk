@@ -49,12 +49,12 @@ echo "Candidate: $APK"
 
 if INSTALLED_APK="$(installed_base_apk)"; then
   echo "Existing MyAssist installation found. Checking update compatibility before install…"
-  "$SCRIPT_DIR/verify_apk_before_install.sh" "$APK" "$REPORT" "$INSTALLED_APK"
+  bash "$SCRIPT_DIR/verify_apk_before_install.sh" "$APK" "$REPORT" "$INSTALLED_APK"
   echo "Installing as an in-place update. No uninstall or data wipe will be attempted."
   "${ADB[@]}" install -r "$APK"
 else
   echo "MyAssist is not installed. Auditing candidate before first install…"
-  "$SCRIPT_DIR/verify_apk_before_install.sh" "$APK" "$REPORT"
+  bash "$SCRIPT_DIR/verify_apk_before_install.sh" "$APK" "$REPORT"
   "${ADB[@]}" install "$APK"
 fi
 
@@ -66,7 +66,7 @@ if [[ -z "$REMOTE_POST" ]]; then
   exit 5
 fi
 "${ADB[@]}" pull "$REMOTE_POST" "$POST_INSTALL_APK" >/dev/null
-"$SCRIPT_DIR/verify_apk_before_install.sh" "$APK" "$REPORT" "$POST_INSTALL_APK"
+bash "$SCRIPT_DIR/verify_apk_before_install.sh" "$APK" "$REPORT" "$POST_INSTALL_APK"
 echo "PASS: MyAssist installed and verified on $DEVICE."
 echo "Audit report: $REPORT"
 echo "Android may still run its own package/Play Protect scan during installation."
