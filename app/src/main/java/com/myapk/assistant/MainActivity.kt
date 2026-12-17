@@ -66,7 +66,10 @@ class MainActivity : Activity() {
         language = Spinner(this)
         language.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, languages.map { it.first })
         root.addView(language)
-        root.addView(button("Enable Edge handle") { enableEdgeHandle() })
+        val edgeButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        edgeButtons.addView(button("Enable Edge handle") { enableEdgeHandle() }, weight())
+        edgeButtons.addView(button("Disable") { disableEdgeHandle() }, weight())
+        root.addView(edgeButtons)
         root.addView(TextView(this).apply { text = "Keep My Assistant one tap away over other apps. Android will show an ongoing notification while enabled."; textSize = 12f; setTextColor(Color.DKGRAY) })
         editor = EditText(this).apply {
             hint = "Speak or type here…"
@@ -113,6 +116,12 @@ class MainActivity : Activity() {
         val serviceIntent = Intent(this, EdgeHandleService::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent) else startService(serviceIntent)
         toast("Edge handle enabled")
+    }
+
+    private fun disableEdgeHandle() {
+        getSharedPreferences("assistant", MODE_PRIVATE).edit().putBoolean("edge_enabled", false).putBoolean("pending_enable", false).apply()
+        stopService(Intent(this, EdgeHandleService::class.java))
+        toast("Edge handle disabled")
     }
 
     override fun onResume() {
