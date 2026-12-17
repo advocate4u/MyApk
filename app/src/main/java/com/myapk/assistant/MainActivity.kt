@@ -427,7 +427,7 @@ class MainActivity : Activity() {
                             if (cursor.moveToFirst()) cursor.getString(0) else null
                         } ?: "document"
                         val safeName = displayName.replace(Regex("[^A-Za-z0-9._-]"), "_").take(90).ifBlank { "document" }
-                        val destination = File(knowledgeDir, "${System.currentTimeMillis()}_$safeName.enc")
+                        val destination = File(knowledgeDir, "${System.nanoTime()}_$safeName.enc")
                     com.myapk.assistant.knowledge.KnowledgeDocumentStore(this@MainActivity)
                         .importFromUri(uri, destination)
                     destination.name
