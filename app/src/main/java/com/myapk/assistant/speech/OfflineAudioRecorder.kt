@@ -41,25 +41,10 @@ class OfflineAudioRecorder(private val context: Context) {
         val all = ShortArray(frames.sumOf { it.size })
         var offset = 0
         frames.forEach { frame -> frame.copyInto(all, offset); offset += frame.size }
-        return trimSilence(all)
+        return VoiceActivityTrimmer.trim(all)
     }
 
     fun stop() { stopped = true; runCatching { recorder?.stop() } }
-
-    private fun trimSilence(input: ShortArray): ShortArray {
-        if (input.isEmpty()) return input
-        val frame = 320 // 20 ms at 16 kHz
-        val active = input.indices.step(frame).filter { start ->
-            val end = minOf(start + frame, input.size)
-            var energy = 0.0
-            for (i in start until end) energy += input[i].toDouble() * input[i].toDouble()
-            sqrt(energy / (end - start)) > 220.0
-        }
-        if (active.isEmpty()) return input
-        val from = (active.first() - frame * 10).coerceAtLeast(0)
-        val to = (active.last() + frame * 11).coerceAtMost(input.size)
-        return input.copyOfRange(from, to)
-    }
 
     companion object {
         const val SAMPLE_RATE = 16_000
