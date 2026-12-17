@@ -44,6 +44,12 @@ class RtiDraftBuilderTest {
         assertTrue(runCatching { RtiDraftBuilder.build(noQuestions) }.isFailure)
     }
 
+    @Test fun rejectsOversizedFieldsInsteadOfSilentlyTruncating() {
+        val tooLong = request().copy(subject = "s".repeat(4_001))
+        val error = runCatching { RtiDraftBuilder.build(tooLong) }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+    }
+
     @Test fun limitsNumberOfInformationItems() {
         val tooMany = request().copy(informationRequested = (1..31).map { "Question $it" })
         val error = runCatching { RtiDraftBuilder.build(tooMany) }.exceptionOrNull()
