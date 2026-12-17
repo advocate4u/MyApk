@@ -209,6 +209,10 @@ class EdgeHandleService : Service() {
             removePanel()
             openAssistant(ACTION_CLIPBOARD)
         })
+        card.addView(action("📅  Personal secretary", "Open calls, messages, calendar and alarm tools") {
+            removePanel()
+            startActivity(Intent(this, SecretaryActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        })
         card.addView(TextView(this).apply {
             text = "Close"
             textSize = 13f
