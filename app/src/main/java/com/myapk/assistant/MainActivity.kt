@@ -772,7 +772,7 @@ class MainActivity : Activity() {
                         .joinToString(" ").take(4_000)
                     val passages = knowledgeDir.listFiles()
                         ?.filter { it.isFile && !it.name.endsWith(".partial") }
-                        ?.take(20)
+                        ?.take(8)
                         .orEmpty()
                         .flatMap { file ->
                             runCatching {
