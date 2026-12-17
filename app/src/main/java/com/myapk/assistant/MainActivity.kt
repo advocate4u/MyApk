@@ -246,7 +246,7 @@ class MainActivity : Activity() {
                     content.addView(editor, LinearLayout.LayoutParams(-1, dp(230)))
                     content.addView(sectionLabel("PHONE INSTRUCTIONS", "Type a simple Hindi or English instruction. MyAssist interprets it locally, then asks you to review before opening a system app."))
                     commandInput = EditText(this).apply {
-                        hint = "e.g. Open Wi-Fi settings / Set alarm at 07:30 / Call 9876543210"
+                        hint = "Say: Call Mom / Text Rahul saying I am late / Turn on flashlight / Set alarm for 7:30"
                         minLines = 2
                         maxLines = 3
                         textSize = 14f
@@ -257,7 +257,7 @@ class MainActivity : Activity() {
                     content.addView(commandInput, LinearLayout.LayoutParams(-1, dp(82)).apply { topMargin = dp(8) })
                     content.addView(button("Review instruction") { reviewLocalInstruction(commandInput?.text?.toString().orEmpty()) })
                     content.addView(TextView(this).apply {
-                        text = "Examples: open calendar • open Bluetooth settings • मोबाइल डेटा सेटिंग खोलो • set alarm at 07:30. Android may restrict direct Wi-Fi/mobile-data toggles; MyAssist opens the relevant system settings instead."
+                        text = "Try: Call Mom • Text Rahul saying I am running late • turn on flashlight • open Wi-Fi • remind me to call Dad. Contact lookup requires your permission. Calls and messages still open for your final approval."
                         textSize = 12f
                         setTextColor(Color.rgb(90,105,125))
                         setPadding(dp(4), dp(6), dp(4), dp(10))
@@ -940,6 +940,7 @@ class MainActivity : Activity() {
                 editor.post { startDictation() }
             } else {
                 pendingDictationStart = false
+                voiceCommandMode = false
                 updateMicUi("Microphone permission denied. Tap the microphone and allow access to dictate.")
                 toast("Microphone permission is needed for dictation. You can still type and use the other tools.")
             }
@@ -1093,6 +1094,7 @@ class MainActivity : Activity() {
                 android.util.Log.e("MyAssistSpeech", "Offline dictation failed", error)
                 runOnUiThread {
                     if (listening) {
+                        voiceCommandMode = false
                         updateMicUi("Dictation unavailable. Check the imported model, native runtime and microphone permission.")
                         toast("Offline dictation: ${error.message ?: error.javaClass.simpleName}")
                     }
