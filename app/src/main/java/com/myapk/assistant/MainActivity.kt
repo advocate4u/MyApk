@@ -536,12 +536,45 @@ class MainActivity : Activity() {
             AssistantCommand.OpenBluetoothSettings -> Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
             AssistantCommand.OpenInternetSettings -> Intent(Settings.ACTION_WIRELESS_SETTINGS)
         }
+
+        val sensitive = command is AssistantCommand.OpenDialer ||
+            command is AssistantCommand.ComposeSms || command is AssistantCommand.SetAlarm
+        val risk = if (sensitive) ActionRisk.SENSITIVE else ActionRisk.REVERSIBLE
+        val actionName = when (command) {
+            is AssistantCommand.OpenDialer -> "OPEN_DIALER"
+            is AssistantCommand.ComposeSms -> "OPEN_SMS_COMPOSER"
+            AssistantCommand.OpenCalendar -> "OPEN_CALENDAR"
+            AssistantCommand.OpenSecretary -> "OPEN_SECRETARY"
+            is AssistantCommand.SetAlarm -> "OPEN_ALARM_CREATION"
+            AssistantCommand.OpenWifiSettings -> "OPEN_WIFI_SETTINGS"
+            AssistantCommand.OpenBluetoothSettings -> "OPEN_BLUETOOTH_SETTINGS"
+            AssistantCommand.OpenInternetSettings -> "OPEN_INTERNET_SETTINGS"
+        }
+
         try {
-            startActivity(target)
+            // The review dialog is the explicit user confirmation. The encrypted audit gate
+            // is fail-closed: if the security store cannot be opened, do not launch the action.
+            SecurityStore(this).use { security ->
+                val result = security.actionDispatcher.dispatch(
+                    action = ProposedAction(actionName, InstructionOrigin.USER),
+                    risk = risk,
+                    userConfirmed = true
+                ) { startActivity(target) }
+                when (result) {
+                    ActionDispatchResult.EXECUTED -> Unit
+                    ActionDispatchResult.CONFIRMATION_REQUIRED ->
+                        toast("Please confirm this action before continuing.")
+                    ActionDispatchResult.BLOCKED_UNTRUSTED_ORIGIN ->
+                        toast("This instruction was not accepted as a direct user command.")
+                    ActionDispatchResult.CANCELLED -> toast("Action cancelled.")
+                }
+            }
         } catch (_: android.content.ActivityNotFoundException) {
             toast("The required Android system app or settings screen is unavailable.")
         } catch (_: SecurityException) {
-            toast("Android blocked this action. Open the setting manually from Phone Control Center.")
+            toast("Android or the security policy blocked this action.")
+        } catch (_: Exception) {
+            toast("Secure action logging is unavailable. Nothing was launched.")
         }
     }
 
