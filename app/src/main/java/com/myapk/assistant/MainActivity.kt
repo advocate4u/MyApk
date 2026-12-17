@@ -498,7 +498,7 @@ class MainActivity : Activity() {
                 "Open the SMS composer" + (command.phoneNumber?.let { " for $it" } ?: "") +
                     (command.message?.let { "\nMessage draft: $it" } ?: "")
             AssistantCommand.OpenCalendar -> "Open your calendar app"
-            AssistantCommand.OpenSecretary -> "Open MyAssist Personal Secretary"
+            is AssistantCommand.OpenSecretary -> "Open MyAssist Personal Secretary"
             AssistantCommand.OpenPhoneControl -> "Open MyAssist Phone Control Center"
             is AssistantCommand.SetAlarm ->
                 "Open the alarm app to set ${"%02d".format(command.hour)}:${"%02d".format(command.minute)}"
@@ -528,8 +528,9 @@ class MainActivity : Activity() {
             }
             AssistantCommand.OpenCalendar ->
                 Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)
-            AssistantCommand.OpenSecretary ->
+            is AssistantCommand.OpenSecretary ->
                 Intent(this, SecretaryActivity::class.java)
+                    .putExtra(SecretaryActivity.EXTRA_INITIAL_INSTRUCTION, command.instruction)
             is AssistantCommand.OpenPhoneControl ->
                 Intent(this, PhoneControlActivity::class.java).putExtra(PhoneControlActivity.EXTRA_INITIAL_INSTRUCTION, command.instruction)
             is AssistantCommand.SetAlarm ->
@@ -551,7 +552,7 @@ class MainActivity : Activity() {
             is AssistantCommand.OpenDialer -> "OPEN_DIALER"
             is AssistantCommand.ComposeSms -> "OPEN_SMS_COMPOSER"
             AssistantCommand.OpenCalendar -> "OPEN_CALENDAR"
-            AssistantCommand.OpenSecretary -> "OPEN_SECRETARY"
+            is AssistantCommand.OpenSecretary -> "OPEN_SECRETARY"
             is AssistantCommand.OpenPhoneControl -> "OPEN_PHONE_CONTROL"
             is AssistantCommand.SetAlarm -> "OPEN_ALARM_CREATION"
             AssistantCommand.OpenWifiSettings -> "OPEN_WIFI_SETTINGS"
