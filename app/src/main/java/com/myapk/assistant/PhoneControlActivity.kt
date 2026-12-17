@@ -306,8 +306,10 @@ class PhoneControlActivity : Activity() {
         fun matches(vararg phrases: String) = phrases.any { phrase -> text.contains(phrase) }
         when {
             matches("torch", "flashlight", "टॉर्च", "फ्लैशलाइट", "बत्ती", "टॉर्च जलाओ", "टॉर्च बंद") -> {
-                val wantsOff = matches("turn off", "switch off", "disable", "बंद", "ऑफ")
-                val wantsOn = matches("turn on", "switch on", "enable", "जलाओ", "चालू", "ऑन")
+                val wantsOff = Regex("""\\b(off|disable)\\b""").containsMatchIn(text) ||
+                    matches("turn off", "switch off", "बंद", "ऑफ", "बंद कर")
+                val wantsOn = Regex("""\\b(on|enable)\\b""").containsMatchIn(text) ||
+                    matches("turn on", "switch on", "जलाओ", "चालू", "चालू कर", "ऑन")
                 when {
                     wantsOff -> setTorch(false)
                     wantsOn -> setTorch(true)
@@ -316,10 +318,11 @@ class PhoneControlActivity : Activity() {
             }
             matches("bluetooth", "ब्लूटूथ", "earbud", "pair", "connect device", "डिवाइस जोड़", "पेयर", "कनेक्ट ब्लूटूथ") ->
                 openPanel("android.settings.panel.action.BLUETOOTH", Settings.ACTION_BLUETOOTH_SETTINGS)
-            matches("wi-fi", "wifi", "वाई फाई", "वाई-फाई", "वाईफाई", "internet", "इंटरनेट", "नेटवर्क जोड़") ->
-                openPanel("android.settings.panel.action.INTERNET_CONNECTIVITY", Settings.ACTION_WIFI_SETTINGS)
+
             matches("mobile data", "sim", "मोबाइल डेटा", "मोबाइल इंटरनेट", "सिम सेटिंग", "डेटा चालू", "डेटा बंद") ->
                 openSettings(Settings.ACTION_DATA_ROAMING_SETTINGS)
+            matches("wi-fi", "wifi", "वाई फाई", "वाई-फाई", "वाईफाई", "internet", "इंटरनेट", "नेटवर्क जोड़") ->
+                openPanel("android.settings.panel.action.INTERNET_CONNECTIVITY", Settings.ACTION_WIFI_SETTINGS)
             matches("hotspot", "हॉटस्पॉट", "टेथरिंग", "वाई फाई शेयर") -> openSettings("android.settings.TETHER_SETTINGS")
             matches("airplane", "flight mode", "एयरप्लेन", "हवाई जहाज मोड", "फ्लाइट मोड") ->
                 openSettings(Settings.ACTION_AIRPLANE_MODE_SETTINGS)
