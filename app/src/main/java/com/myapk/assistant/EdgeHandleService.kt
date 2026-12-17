@@ -14,7 +14,6 @@ import android.view.MotionEvent
 import android.view.WindowManager
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
-import android.os.Build
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.myapk.assistant.core.config.AssistantSettings
