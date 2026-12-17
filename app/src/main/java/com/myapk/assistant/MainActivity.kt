@@ -124,7 +124,7 @@ class MainActivity : Activity() {
                     content.addView(TextView(this).apply { text = "${docs.size} saved document(s)"; textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setPadding(0,14,0,8) })
                     val knowledgeQuery = EditText(this).apply {
                         hint = "Search your saved Acts, rules and documents…"
-                        singleLine = true
+                        setSingleLine(true)
                         textSize = 15f
                     }
                     content.addView(knowledgeQuery)
