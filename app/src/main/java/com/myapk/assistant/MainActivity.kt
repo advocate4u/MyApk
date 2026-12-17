@@ -1050,6 +1050,7 @@ class MainActivity : Activity() {
             .setMessage("Choose a multilingual whisper.cpp GGML model already stored on your phone. For S21 FE, begin with ggml-tiny.bin; ggml-base.bin may be more accurate but uses more memory. MyAssist does not download models or use the internet.")
             .setNegativeButton("Not now") { _, _ ->
                 pendingDictationStart = false
+                voiceCommandMode = false
                 updateMicUi("Offline speech model not imported. You can still type.")
             }
             .setPositiveButton("Choose file") { _, _ ->
@@ -1103,7 +1104,12 @@ class MainActivity : Activity() {
                         if (pendingDictationStart && !isFinishing && !isDestroyed) startDictation()
                     }
                 } catch (error: Exception) {
-                    runOnUiThread { toast("Model import failed: ${error.message ?: "invalid model"}") }
+                    runOnUiThread {
+                        pendingDictationStart = false
+                        voiceCommandMode = false
+                        toast("Model import failed: ${error.message ?: "invalid model"}")
+                        updateMicUi("Model import failed. You can still type or choose another local model.")
+                    }
                 }
             }
         }
@@ -1135,6 +1141,7 @@ class MainActivity : Activity() {
                         .setMessage("Choose a multilingual whisper.cpp GGML model already stored on your phone. MyAssist records only after you tap the microphone and keeps recognition on this device. It will not use Android's online speech service.")
                         .setNegativeButton("Not now") { _, _ ->
                             pendingDictationStart = false
+                            voiceCommandMode = false
                             updateMicUi("Offline speech model required. Typing remains available.")
                         }
                         .setPositiveButton("Import model") { _, _ -> chooseSpeechModel() }
@@ -1251,15 +1258,15 @@ class MainActivity : Activity() {
      */
     private fun installedOfflineVoice(engine: TextToSpeech): android.speech.tts.Voice? {
         val voices = engine.voices.orEmpty().filterNot { it.isNetworkConnectionRequired }
-        if (voices.isEmpty()) return null
+        val defaultOfflineVoice = engine.defaultVoice?.takeUnless { it.isNetworkConnectionRequired }
         val requested = selectedTtsLocale()
         val deviceLocale = Locale.getDefault()
         return voices.firstOrNull { it.locale.language == requested.language && it.locale.country == requested.country }
             ?: voices.firstOrNull { it.locale.language == requested.language }
             ?: voices.firstOrNull { it.locale.language == deviceLocale.language && it.locale.country == deviceLocale.country }
             ?: voices.firstOrNull { it.locale.language == deviceLocale.language }
-            ?: voices.firstOrNull { it.name == engine.defaultVoice?.name }
-            ?: voices.first()
+            ?: defaultOfflineVoice
+            ?: voices.firstOrNull()
     }
 
     private fun updateTtsStatus() {
