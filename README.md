@@ -19,3 +19,6 @@ The app uses Android's installed speech-recognition service. Recognition languag
 
 ## Permissions and privacy
 Microphone permission is requested only when dictation is started. Speech processing is handled by the configured Android speech service; whether it is fully on-device depends on that service. No app-owned cloud API is configured.
+
+
+Build status: GitHub Actions workflow is configured at `.github/workflows/android.yml`.
