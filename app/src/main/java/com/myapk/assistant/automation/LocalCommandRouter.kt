@@ -6,8 +6,8 @@ package com.myapk.assistant.automation
  * handing control to an Android system app. Unknown or ambiguous speech is rejected.
  */
 sealed interface AssistantCommand {
-    data class OpenDialer(val phoneNumber: String?) : AssistantCommand
-    data class ComposeSms(val phoneNumber: String?, val message: String?) : AssistantCommand
+    data class OpenDialer(val phoneNumber: String?, val contactName: String? = null) : AssistantCommand
+    data class ComposeSms(val phoneNumber: String?, val message: String?, val contactName: String? = null) : AssistantCommand
     data object OpenCalendar : AssistantCommand
     data class OpenSecretary(val instruction: String) : AssistantCommand
     data class OpenPhoneControl(val instruction: String) : AssistantCommand
@@ -28,6 +28,17 @@ data class ParsedAssistantCommand(
 object LocalCommandRouter {
     private val phonePattern = Regex("""(?<!\w)(?:\+?\d[\d -]{7,}\d)(?!\w)""")
     private val alarmPattern = Regex("""(?:alarm|wake me|अलार्म|जगा(?:ना| देना)?)\s*(?:at|for|को|बजे)?\s*(\d{1,2}):(\d{2})""", RegexOption.IGNORE_CASE)
+
+    private fun extractContactName(raw: String, number: String?, message: String?): String? {
+        if (number != null) return null
+        var candidate = raw.trim()
+        candidate = candidate.replace(Regex("""(?i)^(please\s+)?(call|phone|dial|message|text|sms)\s+"""), "")
+        candidate = candidate.replace(Regex("""(?i)\s+(saying|message|मैसेज)\s*[:,-]?.*$"""), "")
+        candidate = candidate.replace(Regex("""^(मुझे\s+)?(कॉल|फोन|मैसेज|संदेश)\s*(करो|करना|भेजो)?\s*"""), "")
+        candidate = candidate.replace(Regex("""\s+(को\s*)?(कॉल|फोन|करो|करना|भेजो)$"""), "")
+        candidate = candidate.trim().trim(',', '.', ' ')
+        return candidate.takeIf { it.isNotBlank() && it.length <= 80 && it != raw.trim() }
+    }
 
     fun parse(input: String): ParsedAssistantCommand? {
         val raw = input.trim()
@@ -82,17 +93,19 @@ object LocalCommandRouter {
         }
 
         if (text.contains("sms") || text.contains("text message") || text.contains("message") ||
-            text.contains("संदेश") || text.contains("मैसेज")) {
+            text.contains("संदेश") || text.contains("मैसेज") || text.contains("message ")) {
             val message = Regex("""(?i)(?:saying|message|मैसेज)\s*[:,-]?\s*(.+)$""")
                 .find(raw)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
+            val recipient = extractContactName(raw, number, message)
             return ParsedAssistantCommand(
-                AssistantCommand.ComposeSms(number, message),
+                AssistantCommand.ComposeSms(number, message, recipient),
                 CommandRisk.SENSITIVE
             )
         }
         if (text.contains("call ") || text.startsWith("dial ") || text.contains("कॉल करो") ||
-            text.contains("फोन करो")) {
-            return ParsedAssistantCommand(AssistantCommand.OpenDialer(number), CommandRisk.SENSITIVE)
+            text.contains("फोन करो") || text.startsWith("call ") || text.startsWith("phone ")) {
+            val recipient = extractContactName(raw, number, null)
+            return ParsedAssistantCommand(AssistantCommand.OpenDialer(number, recipient), CommandRisk.SENSITIVE)
         }
         return null
     }
