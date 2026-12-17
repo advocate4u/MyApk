@@ -23,7 +23,12 @@ class ActionDispatcher(private val auditLog: AuditLog) {
         if (risk == ActionRisk.SENSITIVE || risk == ActionRisk.DESTRUCTIVE) {
             auditLog.append("ACTION_USER_CONFIRMED:${safeName(action.name)}")
         }
-        execute()
+        try {
+            execute()
+        } catch (error: Exception) {
+            auditLog.append("ACTION_FAILED:${safeName(action.name)}")
+            throw error
+        }
         auditLog.append("ACTION_EXECUTED:${safeName(action.name)}")
         return ActionDispatchResult.EXECUTED
     }
