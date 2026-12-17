@@ -118,6 +118,18 @@ class MainActivity : Activity() {
                         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
                         val details = TextView(this).apply { text = file.name + "\\n" + String.format(Locale.ROOT, "%.1f MB", file.length() / 1048576.0); textSize = 13f; setPadding(4,10,4,10) }
                         row.addView(details, LinearLayout.LayoutParams(0,-2,1f))
+                        row.addView(button("Preview") {
+                            try {
+                                val extracted = com.myapk.assistant.knowledge.DocumentTextExtractor.extract(file)
+                                android.app.AlertDialog.Builder(this@MainActivity).setTitle("Extracted text • " + file.name)
+                                    .setMessage(if (extracted.isBlank()) "No readable text found." else extracted)
+                                    .setPositiveButton("Close", null).show()
+                            } catch (error: Exception) {
+                                android.app.AlertDialog.Builder(this@MainActivity).setTitle("Text preview unavailable")
+                                    .setMessage(error.message ?: "This file cannot be extracted on this device yet.")
+                                    .setPositiveButton("OK", null).show()
+                            }
+                        })
                         row.addView(button("Delete") { android.app.AlertDialog.Builder(this@MainActivity).setTitle("Delete local document?").setMessage(file.name).setNegativeButton("Cancel",null).setPositiveButton("Delete") { _, _ -> if (file.delete()) { toast("Document deleted from this device."); buildUi() } else toast("Could not delete document.") }.show() })
                         content.addView(row)
                     }
@@ -303,21 +315,25 @@ class MainActivity : Activity() {
                         } ?: "document"
                         val safeName = displayName.replace(Regex("[^A-Za-z0-9._-]"), "_").take(90).ifBlank { "document" }
                         val destination = File(knowledgeDir, "${System.currentTimeMillis()}_$safeName")
+                        val temporary = File(knowledgeDir, destination.name + ".partial")
                         var copied = 0L
-                        contentResolver.openInputStream(uri)?.use { input ->
-                            destination.outputStream().buffered().use { output ->
-                                val buffer = ByteArray(64 * 1024)
-                                while (true) {
-                                    val count = input.read(buffer)
-                                    if (count < 0) break
-                                    copied += count
-                                    require(copied <= 100L * 1024 * 1024) { "File exceeds 100 MB import limit." }
-                                    output.write(buffer, 0, count)
+                        try {
+                            contentResolver.openInputStream(uri)?.use { input ->
+                                temporary.outputStream().buffered().use { output ->
+                                    val buffer = ByteArray(64 * 1024)
+                                    while (true) {
+                                        val count = input.read(buffer)
+                                        if (count < 0) break
+                                        copied += count
+                                        require(copied <= 100L * 1024 * 1024) { "File exceeds 100 MB import limit." }
+                                        output.write(buffer, 0, count)
+                                    }
                                 }
-                            }
-                        } ?: throw IllegalStateException("Cannot read selected file.")
-                        require(copied > 0) { "Selected file is empty." }
-                        destination.name
+                            } ?: throw IllegalStateException("Cannot read selected file.")
+                            require(copied > 0) { "Selected file is empty." }
+                            if (!temporary.renameTo(destination)) throw IllegalStateException("Could not finalize imported file.")
+                            destination.name
+                        } finally { if (temporary.exists()) temporary.delete() }
                     }.onFailure { android.util.Log.e("MyAssistKnowledge", "Document import failed", it) }
                 }
                 runOnUiThread {
