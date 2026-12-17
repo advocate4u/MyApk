@@ -362,9 +362,15 @@ class PhoneControlActivity : Activity() {
             matches("hotspot", "हॉटस्पॉट", "टेथरिंग", "वाई फाई शेयर") -> openSettings("android.settings.TETHER_SETTINGS")
             matches("airplane", "flight mode", "एयरप्लेन", "हवाई जहाज मोड", "फ्लाइट मोड") ->
                 openSettings(Settings.ACTION_AIRPLANE_MODE_SETTINGS)
-            matches("brightness", "screen light", "ब्राइटनेस", "स्क्रीन रोशनी", "स्क्रीन की रोशनी") ->
-                openSettings(Settings.ACTION_DISPLAY_SETTINGS)
-            matches("volume", "आवाज़", "आवाज", "वॉल्यूम", "ध्वनि") -> showVolumeControl()
+            matches("brightness", "screen light", "ब्राइटनेस", "स्क्रीन रोशनी", "स्क्रीन की रोशनी") -> {
+                val percent = instructionPercent(text)
+                if (percent != null) applyBrightness(percent)
+                else openSettings(Settings.ACTION_DISPLAY_SETTINGS)
+            }
+            matches("volume", "आवाज़", "आवाज", "वॉल्यूम", "ध्वनि") -> {
+                val percent = instructionPercent(text)
+                if (percent != null) setMediaVolumePercent(percent) else showVolumeControl()
+            }
             matches("location", "लोकेशन", "स्थान", "जीपीएस", "gps") -> openSettings(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
             matches("dnd", "do not disturb", "डू नॉट डिस्टर्ब", "परेशान न करें", "डिस्टर्ब") ->
                 openSettings(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
@@ -372,6 +378,25 @@ class PhoneControlActivity : Activity() {
                 openSettings(Settings.ACTION_BATTERY_SAVER_SETTINGS)
             else -> toast("I couldn't safely map that instruction yet. Use the control cards below.")
         }
+    }
+
+    private fun instructionPercent(text: String): Int? {
+        val match = Regex("""(?i)(?:to|at|से)\\s*(\\d{1,3})\\s*%?|\\b(\\d{1,3})\\s*%""").find(text)
+        val value = (match?.groupValues?.get(1)?.takeIf { it.isNotBlank() }
+            ?: match?.groupValues?.get(2))?.toIntOrNull() ?: return null
+        if (value !in 0..100) {
+            toast("Choose a percentage from 0 to 100.")
+            return null
+        }
+        return value
+    }
+
+    private fun setMediaVolumePercent(percent: Int) {
+        val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        val target = (max * percent / 100.0).toInt().coerceIn(0, max)
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+        toast("Media volume set to $percent%.")
     }
 
     private fun dp(value: Int): Int = MyAssistDesign.dp(this, value)
