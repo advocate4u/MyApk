@@ -100,7 +100,8 @@ object LocalCommandRouter {
         }
 
         if (text.contains("sms") || text.contains("text message") || text.contains("message") ||
-            text.contains("संदेश") || text.contains("मैसेज") || text.contains("message ")) {
+            text.startsWith("text ") || text.startsWith("send text ") || text.startsWith("send sms ") ||
+            text.startsWith("sms ") || text.contains("संदेश") || text.contains("मैसेज")) {
             val message = Regex("""(?i)(?:saying|message|मैसेज)\s*[:,-]?\s*(.+)$""")
                 .find(raw)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
             val recipient = extractContactName(raw, number, message)
