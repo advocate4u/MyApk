@@ -577,7 +577,7 @@ class MainActivity : Activity() {
     ) {
         val matches = mutableListOf<Pair<String, String>>()
         val lookup = android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_FILTER_URI
-            .buildUpon().appendPath(Uri.encode(spokenName)).build()
+            .buildUpon().appendPath(spokenName).build()
         contentResolver.query(
             lookup,
             arrayOf(android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
@@ -614,8 +614,7 @@ class MainActivity : Activity() {
 
     private fun showVoiceCommandReview(
         command: AssistantCommand,
-        contactName: String? = null,
-        resolvedNumber: String? = null
+        contactName: String? = null
     ) {
         val summary = when (val item = command) {
             is AssistantCommand.OpenDialer -> "Open phone dialer" +
