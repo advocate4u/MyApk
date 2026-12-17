@@ -12,6 +12,12 @@ class KnowledgeDocumentStore(context: Context) {
     private val appContext = context.applicationContext
     private val crypto = KeystoreAesGcm("myassist_knowledge_files_v1")
 
+    init {
+        // Remove plaintext remnants left if Android terminated a previous extraction mid-task.
+        appContext.cacheDir.listFiles { file -> file.name.startsWith("myassist-doc-") }
+            ?.forEach { it.delete() }
+    }
+
     fun importFromUri(uri: Uri, destination: File, maxBytes: Long = DEFAULT_MAX_BYTES): Long {
         require(maxBytes > 0) { "Import size limit must be positive." }
         destination.parentFile?.mkdirs()
