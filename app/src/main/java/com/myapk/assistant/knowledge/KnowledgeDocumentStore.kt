@@ -20,6 +20,7 @@ class KnowledgeDocumentStore(context: Context) {
 
     fun importFromUri(uri: Uri, destination: File, maxBytes: Long = DEFAULT_MAX_BYTES): Long {
         require(maxBytes > 0) { "Import size limit must be positive." }
+        require(!destination.exists()) { "A document with this internal name already exists; nothing was overwritten." }
         destination.parentFile?.mkdirs()
         val temporary = File(destination.parentFile, destination.name + ".partial")
         var copied = 0L
