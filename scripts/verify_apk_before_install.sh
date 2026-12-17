@@ -35,10 +35,10 @@ test "$APP_ID" = "$EXPECTED_PACKAGE" || {
   echo "FAIL: package ID mismatch; expected $EXPECTED_PACKAGE" >&2
   exit 3
 }
-if printf '%s\n' "$PERMISSIONS" | grep -q 'android.permission.INTERNET'; then
-  echo "FAIL: APK requests INTERNET permission" >&2
+if printf '%s\n' "$PERMISSIONS" | grep -Eq 'android.permission.(INTERNET|ACCESS_NETWORK_STATE)'; then
+  echo "FAIL: APK requests a network permission (INTERNET or ACCESS_NETWORK_STATE)" >&2
   exit 4
 fi
 "$APKSIGNER" verify "$APK"
-echo "PASS: APK structure, package ID, offline permission policy and signature integrity verified."
+echo "PASS: APK structure, package ID, strict no-network-permission policy and signature integrity verified."
 echo "NOTE: Signature integrity does not prove update compatibility. Compare the SHA-256 certificate digest above with the certificate on the installed app before installing an update."
