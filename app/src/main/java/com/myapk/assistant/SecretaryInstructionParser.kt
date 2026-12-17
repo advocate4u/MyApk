@@ -13,15 +13,15 @@ data class ParsedSecretaryInstruction(
 )
 
 object SecretaryInstructionParser {
-    private val clock24 = Regex("""(?i)\\b(?:at\\s+)?(\\d{1,2}):(\\d{2})\\s*(am|pm)?\\b""")
-    private val clock12 = Regex("""(?i)\\bat\\s+(\\d{1,2})\\s*(am|pm)\\b""")
-    private val hindiClock = Regex("""(\\d{1,2})(?::(\\d{2}))?\\s*(सुबह|दोपहर|शाम|रात)?\\s*बजे""")
+    private val clock24 = Regex("""(?i)\b(?:at\s+)?(\d{1,2}):(\d{2})\s*(am|pm)?\b""")
+    private val clock12 = Regex("""(?i)\bat\s+(\d{1,2})\s*(am|pm)\b""")
+    private val hindiClock = Regex("""(\d{1,2})(?::(\d{2}))?\s*(सुबह|दोपहर|शाम|रात)?\s*बजे""")
 
     fun parse(input: String): ParsedSecretaryInstruction {
         var title = input.trim()
         var dayOffset: Int? = null
-        if (Regex("""(?i)\\b(tomorrow|कल)\\b""").containsMatchIn(title)) dayOffset = 1
-        else if (Regex("""(?i)\\b(today|आज)\\b""").containsMatchIn(title)) dayOffset = 0
+        if (Regex("""(?i)\b(tomorrow|कल)\b""").containsMatchIn(title)) dayOffset = 1
+        else if (Regex("""(?i)\b(today|आज)\b""").containsMatchIn(title)) dayOffset = 0
 
         var hour: Int? = null
         var minute: Int? = null
@@ -67,13 +67,13 @@ object SecretaryInstructionParser {
             }
         }
 
-        title = title.replace(Regex("""(?i)\\b(tomorrow|today|कल|आज)\\b"""), " ")
+        title = title.replace(Regex("""(?i)\b(tomorrow|today|कल|आज)\b"""), " ")
         title = title.replace(
-            Regex("""(?i)^\\s*(please\\s+)?(remind\\s+me\\s+to|remind\\s+me|set\\s+(?:a\\s+)?reminder\\s+(?:to|for)?|create\\s+(?:a\\s+)?reminder\\s+(?:to|for)?|schedule\\s+(?:a\\s+)?meeting(?:\\s+with)?|create\\s+(?:a\\s+)?meeting(?:\\s+with)?)\\s*"""),
+            Regex("""(?i)^\s*(please\s+)?(remind\s+me\s+to|remind\s+me|set\s+(?:a\s+)?reminder\s+(?:to|for)?|create\s+(?:a\s+)?reminder\s+(?:to|for)?|schedule\s+(?:a\s+)?meeting(?:\s+with)?|create\s+(?:a\s+)?meeting(?:\s+with)?)\s*"""),
             ""
         )
-        title = title.replace(Regex("""^\\s*(मुझे\\s+)?(याद\\s+दिलाओ|रिमाइंडर\\s+(?:सेट\\s+करो|लगाओ))\\s*"""), "")
-        title = title.replace(Regex("""[\\s,;:.-]+$"""), "").trim()
+        title = title.replace(Regex("""^\s*(मुझे\s+)?(याद\s+दिलाओ|रिमाइंडर\s+(?:सेट\s+करो|लगाओ))\s*"""), "")
+        title = title.replace(Regex("""[\s,;:.-]+$"""), "").trim()
         if (title.isBlank()) title = input.trim()
         return ParsedSecretaryInstruction(title.take(160), dayOffset, hour, minute)
     }
