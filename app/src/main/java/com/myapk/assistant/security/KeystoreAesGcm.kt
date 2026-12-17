@@ -7,6 +7,12 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.CipherInputStream
+import javax.crypto.CipherOutputStream
+import java.io.DataInputStream
+import java.io.DataOutputStream
+import java.io.InputStream
+import java.io.OutputStream
 /** Non-exportable AES-256-GCM key protected by Android Keystore. */
 class KeystoreAesGcm(private val alias: String = "myassist_local_data_v1") {
  private val store: KeyStore get() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -29,5 +35,35 @@ class KeystoreAesGcm(private val alias: String = "myassist_local_data_v1") {
   cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, Base64.decode(parts[0], Base64.NO_WRAP)))
   return cipher.doFinal(Base64.decode(parts[1], Base64.NO_WRAP)).toString(Charsets.UTF_8)
  }
+ /**
+  * Stream-encrypts large local documents without loading them fully into memory.
+  * File format: magic, IV length, IV, then AES-GCM ciphertext + authentication tag.
+  */
+ fun encryptFile(input: InputStream, output: OutputStream) {
+  val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+  cipher.init(Cipher.ENCRYPT_MODE, key())
+  val header = DataOutputStream(output)
+  header.writeInt(FILE_MAGIC)
+  header.writeByte(cipher.iv.size)
+  header.write(cipher.iv)
+  header.flush()
+  CipherOutputStream(output, cipher).use { encrypted -> input.copyTo(encrypted, 64 * 1024) }
+ }
+
+ /** Decrypts and authenticates a streamed local file before the caller uses its contents. */
+ fun decryptFile(input: InputStream, output: OutputStream) {
+  val header = DataInputStream(input)
+  require(header.readInt() == FILE_MAGIC) { "Encrypted document header is invalid." }
+  val ivLength = header.readUnsignedByte()
+  require(ivLength in 12..16) { "Encrypted document IV is invalid." }
+  val iv = ByteArray(ivLength)
+  header.readFully(iv)
+  val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+  cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, iv))
+  CipherInputStream(header, cipher).use { decrypted -> decrypted.copyTo(output, 64 * 1024) }
+  output.flush()
+ }
+
+ private companion object { const val FILE_MAGIC = 0x4D415331 }
  fun deleteKey() { store.deleteEntry(alias) }
 }
