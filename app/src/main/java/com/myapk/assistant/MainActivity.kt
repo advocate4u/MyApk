@@ -500,14 +500,15 @@ class MainActivity : Activity() {
     }
 
     private fun openKeyboardDetectionSettings() {
-        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        startActivity(Intent(this, KeyboardSetupActivity::class.java))
     }
 
     private fun isKeyboardDetectionEnabled(): Boolean {
-        val manager = getSystemService(Context.ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager
-        return manager.getEnabledAccessibilityServiceList(android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
-            .any { it.resolveInfo.serviceInfo.packageName == packageName &&
-                it.resolveInfo.serviceInfo.name == KeyboardVisibilityService::class.java.name }
+        val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
+            ?: return false
+        val expected = android.content.ComponentName(this, KeyboardVisibilityService::class.java)
+        return enabled.split(':').mapNotNull { android.content.ComponentName.unflattenFromString(it) }
+            .any { it == expected }
     }
 
     private fun disableEdgeHandle() {
