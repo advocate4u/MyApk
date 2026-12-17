@@ -7,7 +7,6 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.SystemClock
-import androidx.core.content.ContextCompat
 import kotlin.math.sqrt
 
 /** Foreground Activity microphone capture. Produces 16 kHz mono PCM16 and trims quiet edges. */
@@ -16,7 +15,7 @@ class OfflineAudioRecorder(private val context: Context) {
     @Volatile private var stopped = false
 
     fun record(maxDurationMs: Long = 30_000L): ShortArray {
-        check(ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+        check(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
             "Microphone permission is required."
         }
         val minBuffer = AudioRecord.getMinBufferSize(SAMPLE_RATE, CHANNEL, ENCODING)
