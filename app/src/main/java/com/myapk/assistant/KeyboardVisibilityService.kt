@@ -13,6 +13,11 @@ import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.core.content.ContextCompat
+import com.myapk.assistant.security.ActionDispatchResult
+import com.myapk.assistant.security.ActionRisk
+import com.myapk.assistant.security.InstructionOrigin
+import com.myapk.assistant.security.ProposedAction
+import com.myapk.assistant.security.SecurityStore
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
 
@@ -85,16 +90,30 @@ class KeyboardVisibilityService : AccessibilityService() {
             Toast.makeText(this, "No safe editable field is focused. Draft was not inserted.", Toast.LENGTH_LONG).show()
             return
         }
-        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val inserted = runCatching {
-            clipboard.setPrimaryClip(ClipData.newPlainText("MyAssist draft", text))
-            target.performAction(AccessibilityNodeInfo.ACTION_PASTE)
-        }.getOrDefault(false)
+            SecurityStore(applicationContext).use { security ->
+                var pasted = false
+                val result = security.actionDispatcher.dispatch(
+                    ProposedAction("INSERT_APPROVED_DRAFT_AT_CURSOR", InstructionOrigin.USER),
+                    ActionRisk.SENSITIVE,
+                    userConfirmed = true
+                ) {
+                    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                    clipboard.setPrimaryClip(ClipData.newPlainText("MyAssist draft", text))
+                    pasted = target.performAction(AccessibilityNodeInfo.ACTION_PASTE)
+                    check(pasted) { "The target app did not accept the paste action." }
+                }
+                result == ActionDispatchResult.EXECUTED && pasted
+            }
+        }.getOrElse {
+            Toast.makeText(this, "Insertion failed safely: ${it.message ?: "security or paste error"}", Toast.LENGTH_LONG).show()
+            false
+        }
         target.recycle()
         Toast.makeText(
             this,
             if (inserted) "Draft pasted at the cursor. Clipboard now contains this draft."
-            else "Paste was unavailable. Draft remains on the clipboard.",
+            else "Draft was not inserted. Check the target field and try again.",
             Toast.LENGTH_LONG
         ).show()
     }
