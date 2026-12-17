@@ -28,6 +28,7 @@ class KeyboardSetupActivity : Activity() {
         }
         val scrollContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val scroll = ScrollView(this).apply { addView(scrollContent) }
+        scrollContent.addView(actionButton("← Back") { finish() })
         scrollContent.addView(TextView(this).apply {
             text = "Keyboard detection setup"
             textSize = 24f
