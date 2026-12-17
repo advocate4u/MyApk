@@ -1,10 +1,10 @@
 # MyAssist
 
-MyAssist is a standalone Android companion assistant for Hindi and English text tasks. Package: `com.myapk.assistant`.
+MyAssist is intended to be an offline-first personal phone assistant and secretary for Hindi, English and Hinglish. Its original product vision and testable acceptance criteria are documented in [docs/PRODUCT-VISION.md](docs/PRODUCT-VISION.md). Package: `com.myapk.assistant`.
 
 ## Implemented in this repository
 
-- Home, Assistant, Knowledge Studio and Settings screens.
+- Home, Assistant, Knowledge Studio and Settings screens. The Home screen now includes a single instruction entry point for the currently supported deterministic command set; this is not yet a general conversational AI.
 - User-enabled floating assistant handle with drag/size/opacity settings and keyboard-visibility integration. The handle is designed to appear when the on-screen keyboard is detected; OEM behavior must be verified on a physical device.
 - Offline dictation through whisper.cpp. The user must import a compatible multilingual GGML model; no speech model is bundled or downloaded.
 - Read-aloud through the phone's selected Android TTS engine. Offline speech requires an installed voice that does not require a network connection.
@@ -16,9 +16,9 @@ MyAssist is a standalone Android companion assistant for Hindi and English text 
 - English/Hindi RTI application template builder with optional locally retrieved source excerpts. This is deterministic formatting and lexical retrieval, not an LLM, model training or legal advice.
 - Android 15+ edge-to-edge system-bar insets keep the app header and bottom tabs clear of the status bar and gesture/navigation area; the content area adjusts when the keyboard appears.
 - Dictation reports missing microphone permission, missing imported model or unavailable native runtime separately; it never silently falls back to network speech. Read-aloud waits for TTS initialization and chooses an installed offline voice for the selected language.
-- Voice phone-command mode transcribes spoken commands locally, recognises Hindi/English automatically, and routes them to a review step instead of merely filling the writing draft.
+- Voice phone-command mode transcribes spoken commands locally and routes supported deterministic Hindi/English patterns to a review step. It does not yet understand arbitrary natural-language conversation.
 - Spoken contact lookup supports commands such as "Call Mom" and "Text Rahul saying I am running late". With explicit Contacts permission, MyAssist finds matching phone entries, asks you to choose if multiple matches exist, then opens the dialer or SMS composer with the selected number. No manual number entry is required for saved contacts.
-- Deterministic offline Hindi/English command router. Every recognized instruction is shown in a review dialog and passed through the encrypted action dispatcher/audit log before Android hand-off.
+- Deterministic offline Hindi/English command router for a limited supported command set. Recognized actions are shown in a review dialog and passed through the encrypted action dispatcher/audit log before Android hand-off; unsupported phrasing is rejected.
 - Phone Control Center for flashlight, media volume, brightness (with system permission), Wi-Fi, Bluetooth pairing, mobile data/SIM, hotspot, airplane mode, NFC, location, DND and battery settings. Android system panels handle restricted radio changes.
 - Personal Secretary forms for dialer/SMS composer, calendar events/reminders and alarms. Meeting/reminder instructions prefill a reviewable title; the user chooses date/time and completes the calendar action.
 - Security action-risk checks and offline APK permission auditing.
@@ -48,7 +48,7 @@ CI cannot verify Samsung One UI behavior. Follow [the device acceptance checklis
 
 ## Known limitations
 
-- No full local LLM is integrated. RTI drafting uses a fixed template and lexical source retrieval.
+- No full local LLM or general conversational assistant is integrated. The command router handles a limited set of deterministic patterns; RTI drafting uses a fixed template and lexical source retrieval.
 - Wake-word activation is not implemented/verified.
 - Secretary actions hand off to Android apps. MyAssist does not independently sync/read SMS, manage calls in the background, or guarantee that a calendar/alarm provider is installed.
 - Offline dictation requires the user to import a compatible model; recognition quality and memory use depend on that model and device.
