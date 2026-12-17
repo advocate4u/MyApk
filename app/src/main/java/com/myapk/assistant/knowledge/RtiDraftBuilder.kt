@@ -30,13 +30,13 @@ object RtiDraftBuilder {
         val authority = required(request.publicAuthority, "Public authority")
         val subject = required(request.subject, "Subject")
         val questions = request.informationRequested
-            .map { clean(it) }
+            .map { bounded(it, "Information item") }
             .filter { it.isNotBlank() }
         require(questions.isNotEmpty()) { "Enter at least one item of information requested." }
         require(questions.size <= MAX_QUESTIONS) { "Limit the request to $MAX_QUESTIONS information items." }
-        val background = clean(request.background)
-        val fee = clean(request.feeDetails)
-        val contact = clean(request.contactDetails)
+        val background = bounded(request.background, "Background")
+        val fee = bounded(request.feeDetails, "Fee details")
+        val contact = bounded(request.contactDetails, "Contact details")
         val sources = request.sourcePassages.take(MAX_SOURCE_NOTES)
 
         return if (request.language == RtiDraftLanguage.HINDI) {
@@ -143,11 +143,15 @@ object RtiDraftBuilder {
     }.trim()
 
     private fun required(value: String, label: String): String =
-        clean(value).also {
+        bounded(value, label).also {
             require(it.isNotBlank()) { "$label is required." }
+        }
+
+    private fun bounded(value: String, label: String): String =
+        clean(value).also {
             require(it.length <= MAX_FIELD_CHARS) { "$label is too long." }
         }
 
     private fun clean(value: String): String =
-        value.replace("\u0000", "").trim().take(MAX_FIELD_CHARS)
+        value.replace("\u0000", "").trim()
 }
