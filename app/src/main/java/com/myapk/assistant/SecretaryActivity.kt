@@ -121,8 +121,33 @@ class SecretaryActivity : Activity() {
         root.requestApplyInsets()
         window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         intent.getStringExtra(EXTRA_INITIAL_INSTRUCTION)?.takeIf { it.isNotBlank() }?.let { instruction ->
-            eventTitle?.setText(instruction)
-            toast("Instruction received. Review the title and choose the date and time before creating it.")
+            val parsed = SecretaryInstructionParser.parse(instruction)
+            eventTitle?.setText(parsed.title)
+            if (parsed.dayOffset != null || parsed.hourOfDay != null) {
+                val now = Calendar.getInstance()
+                selectedStart = (now.clone() as Calendar).apply {
+                    if (parsed.dayOffset != null) add(Calendar.DAY_OF_YEAR, parsed.dayOffset)
+                    if (parsed.hourOfDay != null) {
+                        set(Calendar.HOUR_OF_DAY, parsed.hourOfDay)
+                        set(Calendar.MINUTE, parsed.minute ?: 0)
+                        set(Calendar.SECOND, 0)
+                        set(Calendar.MILLISECOND, 0)
+                        if (parsed.dayOffset == null && timeInMillis <= now.timeInMillis) add(Calendar.DAY_OF_YEAR, 1)
+                    } else {
+                        add(Calendar.HOUR_OF_DAY, 1)
+                        set(Calendar.MINUTE, 0)
+                        set(Calendar.SECOND, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }
+                }
+            }
+            updateEventDateTimeLabel()
+            val detected = buildList {
+                if (parsed.dayOffset != null) add(if (parsed.dayOffset == 1) "tomorrow" else "today")
+                if (parsed.hourOfDay != null) add(String.format(java.util.Locale.getDefault(), "%02d:%02d", parsed.hourOfDay, parsed.minute ?: 0))
+            }
+            toast(if (detected.isEmpty()) "Instruction received. Review the title and choose the date and time."
+                else "Detected ${detected.joinToString(" at ")}. Review the title and date/time before creating it.")
         }
     }
 
