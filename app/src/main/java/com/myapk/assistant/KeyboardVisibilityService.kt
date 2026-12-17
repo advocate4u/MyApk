@@ -6,6 +6,10 @@ import android.content.Intent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.IntentFilter
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.Toast
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.core.content.ContextCompat
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityWindowInfo
@@ -25,6 +29,14 @@ class KeyboardVisibilityService : AccessibilityService() {
         }
     }
 
+    private val insertionReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != ACTION_INSERT_TEXT) return
+            val text = intent.getStringExtra(EXTRA_INSERT_TEXT).orEmpty()
+            insertTextAtFocusedField(text)
+        }
+    }
+
     override fun onServiceConnected() {
         super.onServiceConnected()
         serviceInfo = serviceInfo.apply {
@@ -41,11 +53,45 @@ class KeyboardVisibilityService : AccessibilityService() {
             IntentFilter(EdgeHandleService.ACTION_QUERY_KEYBOARD_VISIBILITY),
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
+        ContextCompat.registerReceiver(
+            this,
+            insertionReceiver,
+            IntentFilter(ACTION_INSERT_TEXT),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
         publishKeyboardVisibility()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         publishKeyboardVisibility()
+    }
+
+    /**
+     * Inserts only after an explicit user request. It inspects editable/password flags,
+     * never reads AccessibilityNodeInfo.text or surrounding field contents.
+     * The draft temporarily replaces the system clipboard to use ACTION_PASTE at cursor.
+     */
+    private fun insertTextAtFocusedField(text: String) {
+        if (text.isBlank() || text.length > MAX_INSERT_CHARS) {
+            Toast.makeText(this, "Draft is empty or exceeds the insertion limit.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val target = rootInActiveWindow?.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
+        if (target == null || !target.isEditable || target.isPassword) {
+            target?.recycle()
+            Toast.makeText(this, "No safe editable field is focused. Draft was not inserted.", Toast.LENGTH_LONG).show()
+            return
+        }
+        val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        clipboard.setPrimaryClip(ClipData.newPlainText("MyAssist draft", text))
+        val inserted = runCatching { target.performAction(AccessibilityNodeInfo.ACTION_PASTE) }.getOrDefault(false)
+        target.recycle()
+        Toast.makeText(
+            this,
+            if (inserted) "Draft pasted at the cursor. Clipboard now contains this draft."
+            else "Paste was unavailable. Draft remains on the clipboard.",
+            Toast.LENGTH_LONG
+        ).show()
     }
 
     override fun onInterrupt() {
@@ -55,6 +101,7 @@ class KeyboardVisibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         runCatching { unregisterReceiver(queryReceiver) }
+        runCatching { unregisterReceiver(insertionReceiver) }
         publishVisibility(false)
         super.onDestroy()
     }
