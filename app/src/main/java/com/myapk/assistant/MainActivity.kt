@@ -605,7 +605,7 @@ class MainActivity : Activity() {
                 is AssistantCommand.ComposeSms -> command.copy(phoneNumber = match.second, contactName = match.first)
                 else -> command
             }
-            showVoiceCommandReview(resolved, match.first, match.second)
+            showVoiceCommandReview(resolved, match.first)
         }
         if (matches.size == 1) select(matches.first())
         else android.app.AlertDialog.Builder(this).setTitle("Which contact did you mean?")
