@@ -31,8 +31,8 @@ class KeyboardVisibilityService : AccessibilityService() {
 
     private val insertionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action != ACTION_INSERT_TEXT) return
-            val text = intent.getStringExtra(EXTRA_INSERT_TEXT).orEmpty()
+            if (intent?.action != KeyboardVisibilityService.ACTION_INSERT_TEXT) return
+            val text = intent.getStringExtra(KeyboardVisibilityService.EXTRA_INSERT_TEXT).orEmpty()
             Handler(Looper.getMainLooper()).postDelayed({ insertTextAtFocusedField(text) }, INSERT_RETURN_DELAY_MS)
         }
     }
@@ -56,7 +56,7 @@ class KeyboardVisibilityService : AccessibilityService() {
         ContextCompat.registerReceiver(
             this,
             insertionReceiver,
-            IntentFilter(ACTION_INSERT_TEXT),
+            IntentFilter(KeyboardVisibilityService.ACTION_INSERT_TEXT),
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
         publishKeyboardVisibility()
@@ -72,7 +72,7 @@ class KeyboardVisibilityService : AccessibilityService() {
      * The draft temporarily replaces the system clipboard to use ACTION_PASTE at cursor.
      */
     private fun insertTextAtFocusedField(text: String) {
-        if (text.isBlank() || text.length > MAX_INSERT_CHARS) {
+        if (text.isBlank() || text.length > KeyboardVisibilityService.MAX_INSERT_CHARS) {
             Toast.makeText(this, "Draft is empty or exceeds the insertion limit.", Toast.LENGTH_SHORT).show()
             return
         }
