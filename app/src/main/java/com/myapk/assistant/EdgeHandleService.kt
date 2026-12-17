@@ -14,6 +14,7 @@ import android.view.MotionEvent
 import android.view.WindowManager
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.myapk.assistant.core.config.AssistantSettings
@@ -53,12 +54,12 @@ class EdgeHandleService : Service() {
         }
         startForeground(NOTIFICATION_ID, notification)
         val filter = IntentFilter(ACTION_KEYBOARD_VISIBILITY_CHANGED)
-        if (Build.VERSION.SDK_INT >= 33) {
-            registerReceiver(keyboardReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("DEPRECATION")
-            registerReceiver(keyboardReceiver, filter)
-        }
+        ContextCompat.registerReceiver(
+            this,
+            keyboardReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
