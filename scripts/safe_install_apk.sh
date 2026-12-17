@@ -49,6 +49,11 @@ if INSTALLED_APK="$(installed_base_apk)"; then
   echo "Installing as an in-place update. No uninstall or data wipe will be attempted."
   "${ADB[@]}" install -r "$APK"
 else
+  STATUS=$?
+  if [[ "$STATUS" -ne 1 ]]; then
+    echo "FAIL: could not safely inspect the installed MyAssist package." >&2
+    exit "$STATUS"
+  fi
   echo "MyAssist is not installed. Auditing candidate before first install…"
   bash "$SCRIPT_DIR/verify_apk_before_install.sh" "$APK" "$REPORT"
   "${ADB[@]}" install "$APK"
