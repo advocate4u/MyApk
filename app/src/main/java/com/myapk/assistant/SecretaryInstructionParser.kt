@@ -15,7 +15,7 @@ data class ParsedSecretaryInstruction(
 object SecretaryInstructionParser {
     private val clock24 = Regex("""(?i)\b(?:at\s+)?(\d{1,2}):(\d{2})\s*(am|pm)?\b""")
     private val clock12 = Regex("""(?i)\bat\s+(\d{1,2})\s*(am|pm)\b""")
-    private val hindiClock = Regex("""(\d{1,2})(?::(\d{2}))?\s*(सुबह|दोपहर|शाम|रात)?\s*बजे""")
+    private val hindiClock = Regex("""(?:(सुबह|दोपहर|शाम|रात)\s*)?(\d{1,2})(?::(\d{2}))?\s*(सुबह|दोपहर|शाम|रात)?\s*बजे""")
 
     fun parse(input: String): ParsedSecretaryInstruction {
         var title = input.trim()
@@ -52,9 +52,9 @@ object SecretaryInstructionParser {
                 title = title.replaceRange(match12.range, " ")
             }
             matchHindi != null -> {
-                val rawHour = matchHindi.groupValues[1].toIntOrNull()
-                val rawMinute = matchHindi.groupValues[2].toIntOrNull() ?: 0
-                val period = matchHindi.groupValues[3]
+                val rawHour = matchHindi.groupValues[2].toIntOrNull()
+                val rawMinute = matchHindi.groupValues[3].toIntOrNull() ?: 0
+                val period = matchHindi.groupValues[4].ifBlank { matchHindi.groupValues[1] }
                 if (rawHour != null && rawMinute in 0..59) {
                     val normalized = when (period) {
                         "सुबह" -> if (rawHour in 1..12) rawHour % 12 else -1
