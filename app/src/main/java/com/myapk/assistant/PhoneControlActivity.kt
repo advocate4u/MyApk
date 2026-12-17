@@ -356,6 +356,8 @@ class PhoneControlActivity : Activity() {
         }
     }
 
+    private fun dp(value: Int): Int = MyAssistDesign.dp(this, value)
+
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 
     companion object {
