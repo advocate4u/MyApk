@@ -11,8 +11,8 @@ android {
   applicationId = "com.myapk.assistant"
   minSdk = 29
   targetSdk = 35
-  versionCode = 7
-  versionName = "1.6-offline-rti"
+  versionCode = 8
+  versionName = "1.7-alarm-fix"
   ndk { abiFilters += listOf("arm64-v8a") }
   externalNativeBuild { cmake { cppFlags += listOf("-std=c++17") } }
  }
