@@ -59,10 +59,26 @@ class MainActivity : Activity() {
         }
         root.addView(title)
         root.addView(TextView(this).apply {
-            text = "Hindi & English • Dictation • Writing tools"
+            text = "A simpler way to use your phone • सरल तकनीकी सहायता"
             textSize = 14f
             setTextColor(Color.DKGRAY)
-            setPadding(0, 5, 0, 16)
+            setPadding(0, 5, 0, 10)
+        })
+        root.addView(button("⚙ Settings & accessibility") { showAssistantSettings() }.apply {
+            contentDescription = "Open MyAssist settings, floating assistant and performance options"
+        }, LinearLayout.LayoutParams(-1, 50).apply { bottomMargin = 8 })
+        root.addView(TextView(this).apply {
+            text = "YOUR ASSISTANT TOOLS"
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.rgb(70, 90, 115))
+            setPadding(0, 8, 0, 4)
+        })
+        root.addView(TextView(this).apply {
+            text = "Voice & writing are available now. Document knowledge, reminders and phone actions will be added in later releases."
+            textSize = 12f
+            setTextColor(Color.DKGRAY)
+            setPadding(0, 0, 0, 8)
         })
         language = Spinner(this)
         language.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, languages.map { it.first })
@@ -104,6 +120,73 @@ class MainActivity : Activity() {
         setContentView(root)
     }
 
+
+    private fun showAssistantSettings() {
+        val current = AssistantSettings.load(this)
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 8, 24, 8)
+        }
+        fun settingLabel(value: String) = TextView(this).apply {
+            text = value
+            textSize = 14f
+            setTextColor(Color.DKGRAY)
+            setPadding(0, 12, 0, 2)
+        }
+        panel.addView(settingLabel("Floating assistant opacity: ${current.floatingOpacity}%"))
+        val opacity = SeekBar(this).apply {
+            max = 90
+            progress = current.floatingOpacity - 10
+        }
+        panel.addView(opacity)
+        panel.addView(settingLabel("Floating button size: ${current.floatingSizeDp} dp"))
+        val size = SeekBar(this).apply {
+            max = 40
+            progress = current.floatingSizeDp - 40
+        }
+        panel.addView(size)
+        panel.addView(settingLabel("Performance preference"))
+        val mode = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
+                listOf("Power saver", "Balanced (recommended)", "Responsive"))
+            setSelection(when (current.performanceMode) {
+                AssistantSettings.PerformanceMode.POWER_SAVER -> 0
+                AssistantSettings.PerformanceMode.BALANCED -> 1
+                AssistantSettings.PerformanceMode.RESPONSIVE -> 2
+            })
+        }
+        panel.addView(mode)
+        val autoStart = CheckBox(this).apply {
+            text = "Restore floating button after phone restart"
+            isChecked = current.autoStartAfterReboot
+        }
+        panel.addView(autoStart)
+        panel.addView(settingLabel("Privacy: MyAssist keeps its settings on this device. Voice recognition availability and offline support depend on the speech service installed on your phone."))
+        android.app.AlertDialog.Builder(this)
+            .setTitle("MyAssist settings")
+            .setView(panel)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save") { _, _ ->
+                val selectedMode = when (mode.selectedItemPosition) {
+                    0 -> AssistantSettings.PerformanceMode.POWER_SAVER
+                    2 -> AssistantSettings.PerformanceMode.RESPONSIVE
+                    else -> AssistantSettings.PerformanceMode.BALANCED
+                }
+                val updated = current.copy(
+                    floatingOpacity = (opacity.progress + 10).coerceIn(10, 100),
+                    floatingSizeDp = (size.progress + 40).coerceIn(40, 80),
+                    performanceMode = selectedMode,
+                    autoStartAfterReboot = autoStart.isChecked
+                )
+                AssistantSettings.save(this, updated)
+                if (updated.floatingEnabled && Settings.canDrawOverlays(this)) {
+                    stopService(Intent(this, EdgeHandleService::class.java))
+                    val serviceIntent = Intent(this, EdgeHandleService::class.java)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent) else startService(serviceIntent)
+                }
+                toast("Settings saved on this device.")
+            }.show()
+    }
 
     private fun enableEdgeHandle() {
         if (!Settings.canDrawOverlays(this)) {
