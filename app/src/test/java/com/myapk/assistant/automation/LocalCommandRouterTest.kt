@@ -43,6 +43,33 @@ class LocalCommandRouterTest {
         assertEquals(AssistantCommand.OpenSecretary("मुझे रिमाइंडर सेट करना है"), LocalCommandRouter.parse("मुझे रिमाइंडर सेट करना है")?.command)
     }
 
+    @Test fun recognizesCommonHindiAndHinglishPhoneControlPhrases() {
+        listOf(
+            "wifi chalu karo",
+            "वाई-फाई चालू करो",
+            "bluetooth connect karo",
+            "mobile data off",
+            "डेटा बंद करो",
+            "इंटरनेट चालू करो",
+            "flight mode on",
+            "हवाई जहाज मोड बंद करो",
+            "लाइट चालू करो",
+            "turn on light",
+            "do not disturb on"
+        ).forEach { phrase ->
+            assertEquals(
+                "Expected phone-control routing for: $phrase",
+                AssistantCommand.OpenPhoneControl(phrase),
+                LocalCommandRouter.parse(phrase)?.command
+            )
+        }
+    }
+
+    @Test fun doesNotTreatGeneralConversationAsPhoneControl() {
+        assertNull(LocalCommandRouter.parse("I am worried about my mobile data bill"))
+        assertNull(LocalCommandRouter.parse("please explain what Bluetooth is"))
+    }
+
     @Test fun everyParsedCommandRequiresExplicitReviewByDefault() {
         listOf(
             "open calendar", "schedule meeting", "open phone control",
