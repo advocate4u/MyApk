@@ -29,6 +29,8 @@ Never reuse the MyAdv keystore or its passwords as a substitute for a separate M
 6. Add the resulting one-line value as repository secret `MYASSIST_KEYSTORE_BASE64`.
 7. Add repository secret `MYASSIST_KEY_ALIAS` with value `myassist`.
 
+Saving or editing repository secrets does not itself start a workflow run. After all four secrets are saved, a push to `main` or a manual **Build MyAssist APK** workflow dispatch starts the signed-release job. The job verifies the signing configuration before building; if a secret is missing or invalid, the release build must be treated as incomplete.
+
 Do not commit the keystore, Base64 text, or passwords to Git. Do not share the keystore artifact or signing credentials. The keystore artifact is password-protected and has one-day retention; delete it after configuring the repository secret.
 
 ## Getting builds
