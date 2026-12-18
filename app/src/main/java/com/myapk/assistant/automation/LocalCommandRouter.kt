@@ -72,20 +72,25 @@ object LocalCommandRouter {
             text.matches(Regex(""".*\b(?:mobile\s+data|internet)\s+settings\b.*"""))) {
             return ParsedAssistantCommand(AssistantCommand.OpenInternetSettings, CommandRisk.REVERSIBLE)
         }
-        if (text.contains("phone control") || text.contains("control center") ||
-            text.contains("torch") || text.contains("flashlight") || text.contains("hotspot") ||
-            text.contains("airplane mode") || text.contains("brightness") || text.contains("volume") ||
-            text.contains("location settings") || text.contains("do not disturb") ||
-            text.contains("battery saver") || text.contains("bluetooth") || text.contains("wi-fi") ||
-            text.contains("connect device") || text.contains("connect to device") || text.contains("paired device") ||
-            text.contains("new device") || text.contains("pair ") ||
-            text.contains("wifi") || text.contains("mobile data") || text.contains("internet settings") ||
-            text.contains("पेयर") || text.contains("डिवाइस जोड़") || text.contains("टॉर्च") ||
-            text.contains("फ्लैशलाइट") || text.contains("हॉटस्पॉट") || text.contains("ब्राइटनेस") ||
-            text.contains("वॉल्यूम") || text.contains("ब्लूटूथ") || text.contains("वाईफाई") ||
-            text.contains("वाई फाई") || text.contains("मोबाइल डेटा") || text.contains("डेटा चालू") ||
-            text.contains("डेटा बंद") || text.contains("एयरप्लेन") || text.contains("लोकेशन") ||
-            text.contains("बैटरी सेवर") || text.contains("परेशान न करें")) {
+        // Keep the vocabulary explicit and offline. Include common Hinglish speech variants
+        // because users often say "wifi chalu karo", "data off", or "bluetooth connect".
+        val phoneControlPhrases = listOf(
+            "phone control", "control center",
+            "torch", "flashlight", "turn on light", "turn off light",
+            "hotspot", "personal hotspot", "airplane mode", "flight mode",
+            "brightness", "volume", "location settings", "turn on location", "turn off location",
+            "do not disturb", "dnd", "battery saver",
+            "bluetooth", "connect device", "connect to device", "paired device",
+            "new device", "pair ", "wifi", "wi-fi", "wi fi", "wireless",
+            "mobile data", "cellular data", "data on", "data off",
+            "पेयर", "डिवाइस जोड़", "डिवाइस कनेक्ट", "टॉर्च", "फ्लैशलाइट",
+            "लाइट चालू", "लाइट बंद", "हॉटस्पॉट", "ब्राइटनेस", "वॉल्यूम",
+            "ब्लूटूथ", "वाईफाई", "वाई-फाई", "वाई फाई", "वाईफाई चालू", "वाईफाई बंद",
+            "मोबाइल डेटा", "डेटा चालू", "डेटा बंद", "इंटरनेट चालू", "इंटरनेट बंद",
+            "नेट चालू", "नेट बंद", "एयरप्लेन", "हवाई जहाज मोड", "फ्लाइट मोड",
+            "लोकेशन", "बैटरी सेवर", "परेशान न करें"
+        )
+        if (phoneControlPhrases.any { text.contains(it) }) {
             return ParsedAssistantCommand(AssistantCommand.OpenPhoneControl(raw), CommandRisk.REVERSIBLE)
         }
         if (text.contains("secretary") || text.contains("सेक्रेटरी") || text.contains("personal assistant") ||
