@@ -130,3 +130,11 @@
 | Accessibility opt-in and disclosure | Implemented; CI/device verification pending | `app/src/main/AndroidManifest.xml`; `app/src/main/res/xml/myassist_accessibility_service.xml`; `app/src/main/res/values/strings.xml`; `MainActivity.promptForKeyboardDetection()` |
 
 **Privacy boundary:** the accessibility service checks the Android input-method window type and broadcasts only a boolean visibility state. On a separate, explicit insertion request only, it checks editable/password metadata and performs `ACTION_PASTE`; it does not read typed content or field values. This insertion path temporarily replaces the system clipboard with the approved draft; the user is informed before confirming. Physical testing with Samsung Keyboard and third-party keyboards on the Galaxy S21 FE remains required.
+
+## Latest feature increment — Hindi / Hinglish phone-control intent (2026-12-18)
+
+- Expanded the deterministic offline command vocabulary for common spoken variants such as "wifi chalu karo", "mobile data off", "bluetooth connect karo", "डेटा बंद करो", "इंटरनेट चालू करो", and "हवाई जहाज मोड बंद करो".
+- Added an action-intent gate so explanatory or conversational mentions such as "please explain what Bluetooth is" and "I am worried about my mobile data bill" are not routed to the phone-control screen merely because they contain a device keyword.
+- All parsed phone-control requests still open the MyAssist Phone Control Center for review; this parser does not claim to toggle restricted Android settings directly.
+- Added unit tests for the new Hindi/Hinglish phrases and non-command examples.
+- **Validation:** implementation and tests are committed; GitHub Actions validation is pending. No S21 FE device acceptance is claimed.
