@@ -138,3 +138,12 @@
 - All parsed phone-control requests still open the MyAssist Phone Control Center for review; this parser does not claim to toggle restricted Android settings directly.
 - Added unit tests for the new Hindi/Hinglish phrases and non-command examples.
 - **Validation:** implementation and tests are committed; GitHub Actions validation is pending. No S21 FE device acceptance is claimed.
+
+
+## Latest phone-control follow-up — lights and audio accessories (2026-12-18)
+
+- Added English and Hindi/Hinglish routing terms for headphones, earphones, earbuds, headsets, car audio and smartwatches to the offline phone-control command vocabulary.
+- Fixed a concrete routing mismatch: spoken "turn on light", "लाइट चालू करो" and related light phrases now reach the flashlight handler instead of opening the dashboard and then falling through as unsupported.
+- Bluetooth/audio accessory requests hand off to Android's Bluetooth/device interface. MyAssist does not silently pair or connect devices; Android owns pairing prompts and connection permissions.
+- Added parser test cases for "connect headphones" and "हेडफोन कनेक्ट करो".
+- **Validation:** changes committed; latest CI run is queued/pending. The preceding run's lint and unit tests passed and debug APK compilation completed, but APK verification/artifact upload had not yet completed at the last check. No physical S21 FE testing is claimed.
