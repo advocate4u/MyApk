@@ -197,14 +197,29 @@ class EdgeHandleService : Service() {
             setTextColor(Color.rgb(103, 119, 140))
             setPadding(0, dp(2), 0, dp(12))
         })
-        card.addView(action("🎙  Dictate", "Open MyAssist to dictate text") {
-            removePanel()
-            openAssistant(ACTION_DICTATE)
-        })
-        card.addView(action("✍  Write or improve", "Open writing assistance") {
-            removePanel()
-            openAssistant()
-        })
+        val quickGrid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        fun gridRow(vararg entries: Pair<String, () -> Unit>) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            entries.forEachIndexed { index, entry ->
+                row.addView(action(entry.first, entry.first, entry.second), LinearLayout.LayoutParams(0, dp(64), 1f).apply {
+                    if (index > 0) leftMargin = dp(5)
+                    rightMargin = dp(5)
+                    bottomMargin = dp(6)
+                })
+            }
+            quickGrid.addView(row)
+        }
+        gridRow(
+            "🎙  Voice" to { removePanel(); openAssistant(ACTION_DICTATE) },
+            "⌨  Type" to { removePanel(); openAssistant() },
+            "📄  Draft" to { removePanel(); openAssistant() }
+        )
+        gridRow(
+            "▤  Search" to { removePanel(); startActivity(Intent(this, MainActivity::class.java).putExtra("myassist_open_tab", "Knowledge").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)) },
+            "🔔  Remind" to { removePanel(); startActivity(Intent(this, SecretaryActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) },
+            "⚙  Settings" to { removePanel(); startActivity(Intent(this, MainActivity::class.java).putExtra("myassist_open_tab", "Settings").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
+        )
+        card.addView(quickGrid)
         card.addView(action("📋  Clipboard helper", "Open MyAssist clipboard tools") {
             removePanel()
             openAssistant(ACTION_CLIPBOARD)
