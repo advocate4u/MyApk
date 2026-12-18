@@ -341,7 +341,7 @@ class PhoneControlActivity : Activity() {
         if (text.isBlank()) { toast("Enter an instruction first."); return }
         fun matches(vararg phrases: String) = phrases.any { phrase -> text.contains(phrase) }
         when {
-            matches("torch", "flashlight", "टॉर्च", "फ्लैशलाइट", "बत्ती", "टॉर्च जलाओ", "टॉर्च बंद") -> {
+            matches("torch", "flashlight", "light", "लाइट", "टॉर्च", "फ्लैशलाइट", "बत्ती", "टॉर्च जलाओ", "टॉर्च बंद", "लाइट जलाओ", "लाइट चालू", "लाइट बंद") -> {
                 val wantsOff = Regex("""\b(off|disable)\b""").containsMatchIn(text) ||
                     matches("turn off", "switch off", "बंद", "ऑफ", "बंद कर")
                 val wantsOn = Regex("""\b(on|enable)\b""").containsMatchIn(text) ||
@@ -352,7 +352,7 @@ class PhoneControlActivity : Activity() {
                     else -> toggleTorch()
                 }
             }
-            matches("bluetooth", "ब्लूटूथ", "earbud", "pair", "connect device", "connect new device", "new device", "paired device", "connect to paired", "डिवाइस जोड़", "पेयर", "कनेक्ट ब्लूटूथ") ->
+            matches("bluetooth", "ब्लूटूथ", "earbud", "earphone", "headphone", "headset", "car audio", "smartwatch", "pair", "connect device", "connect new device", "new device", "paired device", "connect to paired", "डिवाइस जोड़", "हेडफोन", "ईयरफोन", "इयरफोन", "ईयरबड्स", "पेयर", "कनेक्ट ब्लूटूथ") ->
                 openPanel("android.settings.panel.action.BLUETOOTH", Settings.ACTION_BLUETOOTH_SETTINGS)
 
             matches("mobile data", "sim", "मोबाइल डेटा", "मोबाइल इंटरनेट", "सिम सेटिंग", "डेटा चालू", "डेटा बंद") ->
