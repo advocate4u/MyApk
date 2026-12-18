@@ -91,7 +91,7 @@ object LocalCommandRouter {
             "लोकेशन", "बैटरी सेवर", "परेशान न करें"
         )
         val hasPhoneActionIntent = Regex(
-            """\\b(open|show|turn\\s+on|turn\\s+off|enable|disable|connect|pair|adjust|increase|decrease|set|on|off|chalu|band|karo)\\b"""
+            """\b(open|show|turn\s+on|turn\s+off|enable|disable|connect|pair|adjust|increase|decrease|set|on|off|chalu|band|karo)\b"""
         ).containsMatchIn(text) || listOf(
             "चालू", "बंद", "खोल", "जोड़", "कनेक्ट", "पेयर", "कम करो", "बढ़ाओ", "कर दो"
         ).any { text.contains(it) }
