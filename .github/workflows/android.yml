@@ -126,15 +126,25 @@ jobs:
           "$SDKMANAGER" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
           echo "$SDK_ROOT/build-tools/35.0.0" >> "$GITHUB_PATH"
       - name: Prepare permanent MyAssist signing keystore
+        id: signing
         env:
           MYASSIST_KEYSTORE_BASE64: ${{ secrets.MYASSIST_KEYSTORE_BASE64 }}
+          MYASSIST_STORE_PASSWORD: ${{ secrets.MYASSIST_STORE_PASSWORD }}
+          MYASSIST_KEY_ALIAS: ${{ secrets.MYASSIST_KEY_ALIAS }}
+          MYASSIST_KEY_PASSWORD: ${{ secrets.MYASSIST_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          test -n "$MYASSIST_KEYSTORE_BASE64" || { echo "::error::Configure MYASSIST_KEYSTORE_BASE64 repository secret."; exit 1; }
+          if [[ -z "$MYASSIST_KEYSTORE_BASE64" || -z "$MYASSIST_STORE_PASSWORD" || -z "$MYASSIST_KEY_ALIAS" || -z "$MYASSIST_KEY_PASSWORD" ]]; then
+            echo "::notice::Signed release skipped: configure the four MYASSIST signing repository secrets to enable CD."
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           printf '%s' "$MYASSIST_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/myassist-release.jks"
           test -s "$RUNNER_TEMP/myassist-release.jks"
           echo "MYASSIST_KEYSTORE_PATH=$RUNNER_TEMP/myassist-release.jks" >> "$GITHUB_ENV"
+          echo "available=true" >> "$GITHUB_OUTPUT"
       - name: Verify signing configuration
+        if: steps.signing.outputs.available == 'true'
         env:
           STORE_PASSWORD: ${{ secrets.MYASSIST_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.MYASSIST_KEY_ALIAS }}
@@ -151,8 +161,10 @@ jobs:
             echo "MYASSIST_KEY_PASSWORD=$KEY_PASSWORD"
           } >> "$GITHUB_ENV"
       - name: Build signed release APK
+        if: steps.signing.outputs.available == 'true'
         run: gradle --no-daemon --stacktrace :app:assembleRelease
       - name: Verify signature, package identity and alignment
+        if: steps.signing.outputs.available == 'true'
         run: |
           set -euo pipefail
           APK=app/build/outputs/apk/release/app-release.apk
@@ -165,6 +177,7 @@ jobs:
           sha256sum release/MyAssist.apk > release/SHA256SUMS.txt
           apksigner verify --print-certs release/MyAssist.apk > release/SIGNING-CERTIFICATE.txt
       - uses: actions/upload-artifact@v4
+        if: steps.signing.outputs.available == 'true'
         with:
           name: MyAssist-signed-release-${{ github.run_number }}
           path: |
@@ -174,7 +187,7 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - name: Publish versioned GitHub Release for version tags
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.signing.outputs.available == 'true' && startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
