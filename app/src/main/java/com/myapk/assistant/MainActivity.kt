@@ -87,13 +87,16 @@ class MainActivity : Activity() {
                     pendingSpeakAfterInit = false
                     toast("The phone's selected text-to-speech engine could not start. Check system TTS settings.")
                 } else {
+                    // Preserve both queued requests: assistant feedback is spoken first,
+                    // then the user's explicit Read aloud request is appended rather than
+                    // replacing the confirmation through QUEUE_FLUSH.
                     pendingAssistantSpeech?.let { message ->
                         pendingAssistantSpeech = null
                         speakAssistantMessage(message)
                     }
                     if (pendingSpeakAfterInit) {
                         pendingSpeakAfterInit = false
-                        speakText()
+                        speakText(TextToSpeech.QUEUE_ADD)
                     }
                 }
             }
@@ -1406,7 +1409,7 @@ class MainActivity : Activity() {
         engine.speak(message, TextToSpeech.QUEUE_FLUSH, null, "myassist-response")
     }
 
-    private fun speakText() {
+    private fun speakText(queueMode: Int = TextToSpeech.QUEUE_FLUSH) {
         val engine = tts
         if (!ttsReady || engine == null) {
             pendingSpeakAfterInit = true
@@ -1426,7 +1429,7 @@ class MainActivity : Activity() {
         }
         engine.voice = voice
         engine.setSpeechRate(1.0f)
-        val result = engine.speak(value, TextToSpeech.QUEUE_FLUSH, null, "myassist-read-aloud")
+        val result = engine.speak(value, queueMode, null, "myassist-read-aloud")
         if (result == TextToSpeech.ERROR) toast("The phone's installed TTS engine could not start playback.")
     }
     private fun cleanText() {
