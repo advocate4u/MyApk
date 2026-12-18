@@ -61,18 +61,26 @@ jobs:
           MYASSIST_KEY_PASSWORD: ${{ secrets.MYASSIST_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          if [[ -n "$MYASSIST_KEYSTORE_BASE64" ]]; then
-            printf '%s' "$MYASSIST_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/myassist-ci.jks"
-            test -s "$RUNNER_TEMP/myassist-ci.jks"
-            echo "MYASSIST_KEYSTORE_PATH=$RUNNER_TEMP/myassist-ci.jks" >> "$GITHUB_ENV"
-          else
-            echo "::warning::MyAssist signing secrets are not configured. This debug artifact will use a temporary runner key and cannot be assumed to update a previously installed build."
+          SIGNING_READY=false
+          if [[ -n "$MYASSIST_KEYSTORE_BASE64" && -n "$MYASSIST_STORE_PASSWORD" && -n "$MYASSIST_KEY_ALIAS" && -n "$MYASSIST_KEY_PASSWORD" ]]; then
+            if printf '%s' "$MYASSIST_KEYSTORE_BASE64" | base64 --decode 2>/dev/null > "$RUNNER_TEMP/myassist-ci.jks" \
+              && test -s "$RUNNER_TEMP/myassist-ci.jks" \
+              && keytool -list -keystore "$RUNNER_TEMP/myassist-ci.jks" -storepass "$MYASSIST_STORE_PASSWORD" -alias "$MYASSIST_KEY_ALIAS" >/dev/null 2>&1; then
+              SIGNING_READY=true
+            fi
           fi
-          {
-            echo "MYASSIST_STORE_PASSWORD=$MYASSIST_STORE_PASSWORD"
-            echo "MYASSIST_KEY_ALIAS=$MYASSIST_KEY_ALIAS"
-            echo "MYASSIST_KEY_PASSWORD=$MYASSIST_KEY_PASSWORD"
-          } >> "$GITHUB_ENV"
+          if [[ "$SIGNING_READY" == "true" ]]; then
+            {
+              echo "MYASSIST_KEYSTORE_PATH=$RUNNER_TEMP/myassist-ci.jks"
+              echo "MYASSIST_STORE_PASSWORD=$MYASSIST_STORE_PASSWORD"
+              echo "MYASSIST_KEY_ALIAS=$MYASSIST_KEY_ALIAS"
+              echo "MYASSIST_KEY_PASSWORD=$MYASSIST_KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "Persistent MyAssist signing identity validated for debug build."
+          else
+            rm -f "$RUNNER_TEMP/myassist-ci.jks"
+            echo "::warning::MyAssist signing secrets are missing or invalid (Base64 keystore, store password or alias). Continuing with a temporary debug key; this APK cannot update an installation signed with the permanent key."
+          fi
       - name: Android lint
         run: gradle --no-daemon :app:lintDebug
       - name: Unit tests
@@ -139,8 +147,14 @@ jobs:
             echo "available=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          printf '%s' "$MYASSIST_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/myassist-release.jks"
-          test -s "$RUNNER_TEMP/myassist-release.jks"
+          if ! printf '%s' "$MYASSIST_KEYSTORE_BASE64" | base64 --decode 2>/dev/null > "$RUNNER_TEMP/myassist-release.jks" \
+            || ! test -s "$RUNNER_TEMP/myassist-release.jks" \
+            || ! keytool -list -keystore "$RUNNER_TEMP/myassist-release.jks" -storepass "$MYASSIST_STORE_PASSWORD" -alias "$MYASSIST_KEY_ALIAS" >/dev/null 2>&1; then
+            rm -f "$RUNNER_TEMP/myassist-release.jks"
+            echo "::warning::Signed release skipped: signing secrets exist but the Base64 keystore, password or alias is invalid. Re-create/copy the Base64 value and verify the alias and passwords."
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           echo "MYASSIST_KEYSTORE_PATH=$RUNNER_TEMP/myassist-release.jks" >> "$GITHUB_ENV"
           echo "available=true" >> "$GITHUB_OUTPUT"
       - name: Verify signing configuration
