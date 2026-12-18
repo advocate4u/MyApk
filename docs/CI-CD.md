@@ -21,12 +21,12 @@ Never reuse the MyAdv keystore or its passwords as a substitute for a separate M
    - `MYASSIST_STORE_PASSWORD`: a strong, unique keystore password.
    - `MYASSIST_KEY_PASSWORD`: a strong, unique private-key password.
 3. Open **Actions → Create MyAssist Release Keystore → Run workflow**.
-4. Download the short-lived `myassist-keystore-package` artifact from that run. It contains the password-protected JKS file and its SHA-256 checksum; it is retained for one day.
-5. Convert the JKS file to one-line Base64 locally. On Linux/macOS:
+4. Download the short-lived `myassist-keystore-package` artifact from that run. It contains the password-protected JKS file, `MYASSIST_KEYSTORE_BASE64.txt` (the exact one-line value for the repository secret), and its SHA-256 checksum; it is retained for one day.
+5. Copy the full contents of `MYASSIST_KEYSTORE_BASE64.txt` into the repository secret `MYASSIST_KEYSTORE_BASE64`. The file is already generated as one uninterrupted Base64 line. If you prefer to convert the JKS locally instead, use Linux/macOS:
    `base64 -w 0 myassist-release.jks`
    On PowerShell:
    `[Convert]::ToBase64String([IO.File]::ReadAllBytes("myassist-release.jks"))`
-6. Add the resulting one-line value as repository secret `MYASSIST_KEYSTORE_BASE64`.
+6. Confirm the Base64 value is complete and has no surrounding quotes, spaces, or line breaks before saving it as `MYASSIST_KEYSTORE_BASE64`.
 7. Add repository secret `MYASSIST_KEY_ALIAS` with value `myassist`.
 
 Saving or editing repository secrets does not itself start a workflow run. After all four secrets are saved, a push to `main` or a manual **Build MyAssist APK** workflow dispatch starts the signed-release job. The job verifies the signing configuration before building; if a secret is missing or invalid, the release build must be treated as incomplete.
