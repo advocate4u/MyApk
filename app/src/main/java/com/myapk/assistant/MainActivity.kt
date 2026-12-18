@@ -63,6 +63,7 @@ class MainActivity : Activity() {
     private var pendingAssistantSpeech: String? = null
     private var commandInput: EditText? = null
     private var voiceCommandMode = false
+    private var pendingFollowUpPrefix: String? = null
     private var pendingContactInstruction: String? = null
     private var ttsStatusView: TextView? = null
     private val languages = listOf("Auto detect" to "auto", "हिन्दी (भारत)" to "hi-IN", "English (India)" to "en-IN")
@@ -667,6 +668,11 @@ class MainActivity : Activity() {
                     .setMessage(understanding.prompt)
                     .setView(detailInput)
                     .setNegativeButton("Cancel", null)
+                    .setNeutralButton("Speak") { _, _ ->
+                        pendingFollowUpPrefix = prefix
+                        voiceCommandMode = true
+                        startDictation()
+                    }
                     .setPositiveButton("Continue") { _, _ ->
                         val detail = detailInput.text.toString().trim()
                         if (detail.isBlank()) {
@@ -1256,10 +1262,17 @@ class MainActivity : Activity() {
                     } else {
                         if (voiceCommandMode) {
                             voiceCommandMode = false
-                            commandInput?.setText(result.trim())
-                            updateMicUi("Voice command recognized. Review the action before it runs.")
-                            toast("Voice command understood. Review the proposed action.")
-                            reviewLocalInstruction(result.trim())
+                            val followUpPrefix = pendingFollowUpPrefix
+                            pendingFollowUpPrefix = null
+                            if (followUpPrefix != null) {
+                                updateMicUi("Follow-up recognized. Checking the instruction…")
+                                reviewLocalInstruction(followUpPrefix + result.trim())
+                            } else {
+                                commandInput?.setText(result.trim())
+                                updateMicUi("Voice command recognized. Review the action before it runs.")
+                                toast("Voice command understood. Review the proposed action.")
+                                reviewLocalInstruction(result.trim())
+                            }
                         } else {
                             val old = editor.text.toString()
                             editor.setText(if (old.isBlank()) result.trim() else old.trimEnd() + " " + result.trim())
@@ -1297,6 +1310,8 @@ class MainActivity : Activity() {
 
     private fun stopDictation() {
         pendingDictationStart = false
+        pendingFollowUpPrefix = null
+        voiceCommandMode = false
         offlineRecorder?.stop()
         recognizer?.stopListening()
         listening = false
