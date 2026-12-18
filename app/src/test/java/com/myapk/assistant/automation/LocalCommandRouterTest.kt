@@ -5,9 +5,11 @@ import org.junit.Test
 
 class LocalCommandRouterTest {
     @Test fun routesSettingsWithoutClaimingToToggleThem() {
-        assertEquals(AssistantCommand.OpenPhoneControl("open wifi settings"), LocalCommandRouter.parse("open wifi settings")?.command)
-        assertEquals(AssistantCommand.OpenPhoneControl("Bluetooth settings"), LocalCommandRouter.parse("Bluetooth settings")?.command)
-        assertEquals(AssistantCommand.OpenPhoneControl("open mobile data settings"), LocalCommandRouter.parse("open mobile data settings")?.command)
+        assertEquals(AssistantCommand.OpenWifiSettings, LocalCommandRouter.parse("open wifi settings")?.command)
+        assertEquals(AssistantCommand.OpenBluetoothSettings, LocalCommandRouter.parse("Bluetooth settings")?.command)
+        assertEquals(AssistantCommand.OpenInternetSettings, LocalCommandRouter.parse("open mobile data settings")?.command)
+        assertEquals(AssistantCommand.OpenPhoneControl("turn on bluetooth"), LocalCommandRouter.parse("turn on bluetooth")?.command)
+        assertEquals(AssistantCommand.OpenPhoneControl("turn on wifi"), LocalCommandRouter.parse("turn on wifi")?.command)
     }
 
     @Test fun extractsAlarmAndValidatesTime() {
