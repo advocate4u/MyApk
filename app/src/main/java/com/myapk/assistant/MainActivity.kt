@@ -422,7 +422,15 @@ class MainActivity : Activity() {
                     updateTtsStatus()
                 }
                 "Knowledge" -> {
-                    content.addView(sectionLabel("YOUR PRIVATE LIBRARY", "Import Acts, rules, judgments and reference files. Documents are stored locally with encryption for supported imports."))
+                    val knowledgeHero = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(16), dp(16), dp(16), dp(16))
+                        background = MyAssistDesign.heroBackground(this@MainActivity)
+                    }
+                    knowledgeHero.addView(TextView(this).apply { text = "📚  Knowledge Studio"; textSize = 20f; typeface = Typeface.DEFAULT_BOLD; setTextColor(MyAssistDesign.INK) })
+                    knowledgeHero.addView(TextView(this).apply { text = "Your private document library • local search & Q&A"; textSize = 12f; setTextColor(MyAssistDesign.MUTED); setPadding(0, dp(4), 0, 0) })
+                    content.addView(knowledgeHero, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
+                    content.addView(sectionLabel("MY DOCUMENTS", "Import Acts, rules, judgments, notices and reference files. Supported imports are encrypted on this device."))
                     content.addView(button("＋  Add documents or images") { chooseKnowledgeDocuments() })
                     val docs = knowledgeDir.listFiles()?.filter { it.isFile && !it.name.endsWith(".partial") }?.sortedByDescending { it.lastModified() }.orEmpty()
                     content.addView(sectionLabel("SAVED DOCUMENTS", "${docs.size} file(s) on this device"))
@@ -436,7 +444,7 @@ class MainActivity : Activity() {
                         setHintTextColor(Color.rgb(130,143,160))
                     }
                     content.addView(knowledgeQuery)
-                    content.addView(button("Search local knowledge") {
+                    content.addView(button("⌕  Ask from files") {
                         val query = knowledgeQuery.text.toString().trim()
                         if (query.isBlank()) {
                             toast("Enter a question or search phrase first.")
@@ -491,7 +499,15 @@ class MainActivity : Activity() {
                             setPadding(dp(12), dp(10), dp(12), dp(10))
                             background = MyAssistDesign.cardBackground(this@MainActivity)
                         }
-                        val details = TextView(this).apply { text = knowledgeDisplayName(file) + "\n" + String.format(Locale.ROOT, "%.1f MB", file.length() / 1048576.0) + if (file.name.endsWith(".enc")) " • encrypted" else " • legacy plaintext"; textSize = 13f; setPadding(4,10,4,10) }
+                        val fileName = knowledgeDisplayName(file)
+                        val fileKind = when (fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)) {
+                            "pdf" -> "📕  PDF"
+                            "doc", "docx" -> "📘  DOC"
+                            "txt" -> "📄  TXT"
+                            "jpg", "jpeg", "png", "webp" -> "🖼  IMAGE"
+                            else -> "📁  FILE"
+                        }
+                        val details = TextView(this).apply { text = "$fileKind   $fileName\\n" + String.format(Locale.ROOT, "%.1f MB", file.length() / 1048576.0) + if (file.name.endsWith(".enc")) " • encrypted" else " • local file"; textSize = 13f; setPadding(4,10,4,10); setTextColor(MyAssistDesign.INK) }
                         row.addView(details, LinearLayout.LayoutParams(-1,-2))
                         row.addView(button("Preview / OCR") {
                             toast("Processing locally on this phone…")
