@@ -45,6 +45,26 @@ jobs:
         run: |
           bash -n scripts/safe_install_apk.sh
           bash -n scripts/verify_apk_before_install.sh
+      - name: Use the persistent signing identity for debug builds when configured
+        env:
+          MYASSIST_KEYSTORE_BASE64: ${{ secrets.MYASSIST_KEYSTORE_BASE64 }}
+          MYASSIST_STORE_PASSWORD: ${{ secrets.MYASSIST_STORE_PASSWORD }}
+          MYASSIST_KEY_ALIAS: ${{ secrets.MYASSIST_KEY_ALIAS }}
+          MYASSIST_KEY_PASSWORD: ${{ secrets.MYASSIST_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$MYASSIST_KEYSTORE_BASE64" ]]; then
+            printf '%s' "$MYASSIST_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/myassist-ci.jks"
+            test -s "$RUNNER_TEMP/myassist-ci.jks"
+            echo "MYASSIST_KEYSTORE_PATH=$RUNNER_TEMP/myassist-ci.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::MyAssist signing secrets are not configured. This debug artifact will use a temporary runner key and cannot be assumed to update a previously installed build."
+          fi
+          {
+            echo "MYASSIST_STORE_PASSWORD=$MYASSIST_STORE_PASSWORD"
+            echo "MYASSIST_KEY_ALIAS=$MYASSIST_KEY_ALIAS"
+            echo "MYASSIST_KEY_PASSWORD=$MYASSIST_KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
       - name: Android lint
         run: gradle --no-daemon :app:lintDebug
       - name: Unit tests
@@ -55,6 +75,9 @@ jobs:
         run: |
           chmod +x scripts/verify_apk_before_install.sh
           scripts/verify_apk_before_install.sh app/build/outputs/apk/debug/app-debug.apk apk-preinstall-audit.txt
+      - name: Remove temporary CI signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/myassist-ci.jks"
       - uses: actions/upload-artifact@v4
         with:
           name: MyAssist-debug-${{ github.run_number }}
