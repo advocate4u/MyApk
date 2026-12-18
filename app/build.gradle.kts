@@ -21,14 +21,29 @@ android {
   if (!stableKeystorePath.isNullOrBlank()) {
    create("stableDebug") {
     storeFile = file(stableKeystorePath)
-    storePassword = System.getenv("MYASSIST_KEYSTORE_PASSWORD")
+    storePassword = System.getenv("MYASSIST_STORE_PASSWORD")
+    keyAlias = System.getenv("MYASSIST_KEY_ALIAS")
+    keyPassword = System.getenv("MYASSIST_KEY_PASSWORD")
+   }
+   create("stableRelease") {
+    storeFile = file(stableKeystorePath)
+    storePassword = System.getenv("MYASSIST_STORE_PASSWORD")
     keyAlias = System.getenv("MYASSIST_KEY_ALIAS")
     keyPassword = System.getenv("MYASSIST_KEY_PASSWORD")
    }
   }
  }
- buildTypes.getByName("debug") {
-  if (!stableKeystorePath.isNullOrBlank()) signingConfig = signingConfigs.getByName("stableDebug")
+ buildTypes {
+  getByName("debug") {
+   if (!stableKeystorePath.isNullOrBlank()) signingConfig = signingConfigs.getByName("stableDebug")
+  }
+  getByName("release") {
+   if (stableKeystorePath.isNullOrBlank()) {
+    throw GradleException("A persistent MYASSIST release keystore is required for release builds.")
+   }
+   signingConfig = signingConfigs.getByName("stableRelease")
+   isMinifyEnabled = false
+  }
  }
  compileOptions {
   sourceCompatibility = JavaVersion.VERSION_17
