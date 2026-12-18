@@ -147,3 +147,11 @@
 - Bluetooth/audio accessory requests hand off to Android's Bluetooth/device interface. MyAssist does not silently pair or connect devices; Android owns pairing prompts and connection permissions.
 - Added parser test cases for "connect headphones" and "हेडफोन कनेक्ट करो".
 - **Validation:** changes committed; latest CI run is queued/pending. The preceding run's lint and unit tests passed and debug APK compilation completed, but APK verification/artifact upload had not yet completed at the last check. No physical S21 FE testing is claimed.
+
+ 
+## UI implementation increment — reference dashboard and assistant surfaces (2026-12-18)
+
+- Updated the Assistant tab with a branded offline assistant welcome panel and direct Speak, Type, Draft and Read actions. Existing writing editor, command review, Whisper model import, installed TTS and cursor insertion paths remain the actual handlers; this does not claim arbitrary local-LLM chat.
+- Updated Knowledge Studio with a dedicated hero header, clearer document library grouping, file-type labels and an Ask from files action wired to the existing on-device retrieval flow. Search results remain retrieved source passages, not generated legal advice.
+- Reworked the floating overlay quick actions into a compact 2×3 Voice / Type / Draft / Search / Remind / Settings grid, retaining clipboard, secretary, Knowledge Studio and phone-control access. The bubble remains opt-in and appears under the existing keyboard-visibility policy; it is not an always-visible system-wide overlay.
+- **Validation:** source changes committed; CI and physical-device acceptance are pending. Screenshot is a visual reference, not evidence of device behavior. Weather display, recent activity feed, true conversational local LLM and an interactive floating text prompt are not claimed as implemented.
