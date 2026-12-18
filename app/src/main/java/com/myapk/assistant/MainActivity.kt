@@ -60,6 +60,7 @@ class MainActivity : Activity() {
     private var tts: TextToSpeech? = null
     private var ttsReady = false
     private var pendingSpeakAfterInit = false
+    private var pendingAssistantSpeech: String? = null
     private var commandInput: EditText? = null
     private var voiceCommandMode = false
     private var pendingContactInstruction: String? = null
@@ -84,9 +85,15 @@ class MainActivity : Activity() {
                 if (!ttsReady) {
                     pendingSpeakAfterInit = false
                     toast("The phone's selected text-to-speech engine could not start. Check system TTS settings.")
-                } else if (pendingSpeakAfterInit) {
-                    pendingSpeakAfterInit = false
-                    speakText()
+                } else {
+                    pendingAssistantSpeech?.let { message ->
+                        pendingAssistantSpeech = null
+                        speakAssistantMessage(message)
+                    }
+                    if (pendingSpeakAfterInit) {
+                        pendingSpeakAfterInit = false
+                        speakText()
+                    }
                 }
             }
         }
@@ -669,6 +676,7 @@ class MainActivity : Activity() {
                         }
                     }
                     .show()
+                speakAssistantMessage(understanding.prompt)
                 return
             }
             com.myapk.assistant.automation.AssistantUnderstanding.InvalidInput -> {
@@ -676,6 +684,8 @@ class MainActivity : Activity() {
                 return
             }
             com.myapk.assistant.automation.AssistantUnderstanding.Unsupported -> {
+                val explanation = "I can't perform that instruction yet. This offline build supports a limited set of commands. Please use a supported command or type your draft."
+                speakAssistantMessage(explanation)
                 android.app.AlertDialog.Builder(this)
                     .setTitle("I can't perform that instruction yet")
                     .setMessage("This offline build supports a limited set of commands: calls and message drafts to saved contacts, alarms, calendar, secretary reminders, phone-control settings, Wi-Fi and Bluetooth settings. It does not yet understand arbitrary conversation.")
@@ -823,7 +833,7 @@ class MainActivity : Activity() {
                     userConfirmed = true
                 ) { startActivity(target) }
                 when (result) {
-                    ActionDispatchResult.EXECUTED -> Unit
+                    ActionDispatchResult.EXECUTED -> speakAssistantMessage("Opening the requested app or setting.")
                     ActionDispatchResult.CONFIRMATION_REQUIRED ->
                         toast("Please confirm this action before continuing.")
                     ActionDispatchResult.BLOCKED_UNTRUSTED_ORIGIN ->
@@ -1359,6 +1369,19 @@ class MainActivity : Activity() {
             try { startActivity(Intent(Settings.ACTION_SETTINGS)) }
             catch (_: Exception) { toast("Open Android Settings and search for Text-to-speech output.") }
         }
+    }
+
+    /** Speak short assistant status messages using only an already-installed offline system voice. */
+    private fun speakAssistantMessage(message: String) {
+        val engine = tts
+        if (!ttsReady || engine == null) {
+            pendingAssistantSpeech = message
+            return
+        }
+        val voice = installedOfflineVoice(engine) ?: return
+        engine.voice = voice
+        engine.setSpeechRate(1.0f)
+        engine.speak(message, TextToSpeech.QUEUE_FLUSH, null, "myassist-response")
     }
 
     private fun speakText() {
