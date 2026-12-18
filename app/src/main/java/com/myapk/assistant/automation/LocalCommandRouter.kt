@@ -58,6 +58,20 @@ object LocalCommandRouter {
             text.contains("कैलेंडर खोल")) {
             return ParsedAssistantCommand(AssistantCommand.OpenCalendar, CommandRisk.REVERSIBLE)
         }
+        // Explicit "open settings" requests should use their dedicated Android panel.
+        // Toggle/device-management instructions continue to open MyAssist's control dashboard.
+        if (text.matches(Regex(""".*\\b(open|show|launch)\\s+(?:the\\s+)?wi-?fi\\s+settings\\b.*""")) ||
+            text.matches(Regex(""".*\\bwi-?fi\\s+settings\\b.*"""))) {
+            return ParsedAssistantCommand(AssistantCommand.OpenWifiSettings, CommandRisk.REVERSIBLE)
+        }
+        if (text.matches(Regex(""".*\\b(open|show|launch)\\s+(?:the\\s+)?bluetooth\\s+settings\\b.*""")) ||
+            text.matches(Regex(""".*\\bbluetooth\\s+settings\\b.*"""))) {
+            return ParsedAssistantCommand(AssistantCommand.OpenBluetoothSettings, CommandRisk.REVERSIBLE)
+        }
+        if (text.matches(Regex(""".*\\b(open|show|launch)\\s+(?:the\\s+)?(?:mobile\\s+data|internet|wireless)\\s+settings\\b.*""")) ||
+            text.matches(Regex(""".*\\b(?:mobile\\s+data|internet)\\s+settings\\b.*"""))) {
+            return ParsedAssistantCommand(AssistantCommand.OpenInternetSettings, CommandRisk.REVERSIBLE)
+        }
         if (text.contains("phone control") || text.contains("control center") ||
             text.contains("torch") || text.contains("flashlight") || text.contains("hotspot") ||
             text.contains("airplane mode") || text.contains("brightness") || text.contains("volume") ||
@@ -80,16 +94,6 @@ object LocalCommandRouter {
             text.contains("याद दिलाओ") || text.contains("मीटिंग") || text.contains("रिमाइंडर")) {
             return ParsedAssistantCommand(AssistantCommand.OpenSecretary(raw), CommandRisk.REVERSIBLE)
         }
-        if (text.contains("bluetooth") || text.contains("ब्लूटूथ")) {
-            return ParsedAssistantCommand(AssistantCommand.OpenBluetoothSettings, CommandRisk.REVERSIBLE)
-        }
-        if (text.contains("wi-fi") || text.contains("wifi") || text.contains("वाईफाई")) {
-            return ParsedAssistantCommand(AssistantCommand.OpenWifiSettings, CommandRisk.REVERSIBLE)
-        }
-        if (text.contains("mobile data") || text.contains("internet settings") || text.contains("मोबाइल डेटा")) {
-            return ParsedAssistantCommand(AssistantCommand.OpenInternetSettings, CommandRisk.REVERSIBLE)
-        }
-
         alarmPattern.find(raw)?.let { match ->
             val hour = match.groupValues[1].toIntOrNull() ?: return null
             val minute = match.groupValues[2].toIntOrNull() ?: return null
