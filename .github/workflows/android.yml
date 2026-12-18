@@ -1,4 +1,5 @@
-name: Build My Assistant APK
+name: Build MyAssist APK
+
 on:
   push:
     branches: [ main, feature/local-command-router ]
@@ -6,16 +7,25 @@ on:
   pull_request:
     branches: [ main ]
   workflow_dispatch:
+
 permissions:
   contents: write
   actions: read
+
+concurrency:
+  group: myassist-android-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  build:
+  validate:
+    name: CI - lint, tests and debug build
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Install native build toolchain
         run: |
+          set -euo pipefail
           SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | head -n 1)"
           test -n "$SDKMANAGER"
@@ -31,81 +41,110 @@ jobs:
         run: |
           gradle --no-daemon :app:processDebugManifest
           python3 scripts/check_no_internet_permission.py app/build/intermediates
-      - name: Validate safe installer shell syntax
+      - name: Validate safe installer scripts
         run: |
           bash -n scripts/safe_install_apk.sh
           bash -n scripts/verify_apk_before_install.sh
-      - name: Configure persistent debug signing key (optional for CI; mandatory for tagged releases)
-        env:
-          MYASSIST_SIGNING_KEYSTORE_BASE64: ${{ secrets.MYASSIST_SIGNING_KEYSTORE_BASE64 }}
-          MYASSIST_KEYSTORE_PASSWORD: ${{ secrets.MYASSIST_KEYSTORE_PASSWORD }}
-          MYASSIST_KEY_ALIAS: ${{ secrets.MYASSIST_KEY_ALIAS }}
-          MYASSIST_KEY_PASSWORD: ${{ secrets.MYASSIST_KEY_PASSWORD }}
-        run: |
-          if [[ -n "$MYASSIST_SIGNING_KEYSTORE_BASE64" ]]; then
-            echo "$MYASSIST_SIGNING_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/myassist-signing.jks"
-            echo "MYASSIST_KEYSTORE_PATH=$RUNNER_TEMP/myassist-signing.jks" >> "$GITHUB_ENV"
-            echo "MYASSIST_KEYSTORE_PASSWORD=$MYASSIST_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-            echo "MYASSIST_KEY_ALIAS=$MYASSIST_KEY_ALIAS" >> "$GITHUB_ENV"
-            echo "MYASSIST_KEY_PASSWORD=$MYASSIST_KEY_PASSWORD" >> "$GITHUB_ENV"
-          else
-            echo "No persistent keystore secret configured; this run will use the runner's temporary debug signing key."
-          fi
-      - name: Explain debug APK signing mode
-        run: |
-          if [[ -n "${MYASSIST_KEYSTORE_PATH:-}" ]]; then echo "Using configured persistent MyAssist signing key."
-          else echo "::warning::No persistent signing key configured. Debug APK uses this runner's temporary debug key and may not update an APK signed by another runner."
-          fi
-      - name: Run Android lint scan
+      - name: Android lint
         run: gradle --no-daemon :app:lintDebug
-      - name: Run unit tests
+      - name: Unit tests
         run: gradle --no-daemon :app:testDebugUnitTest
       - name: Build debug APK
         run: gradle --no-daemon :app:assembleDebug
-      - name: Verify APK before installation
+      - name: Verify debug APK
         run: |
           chmod +x scripts/verify_apk_before_install.sh
           scripts/verify_apk_before_install.sh app/build/outputs/apk/debug/app-debug.apk apk-preinstall-audit.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: MyAssistant-debug
+          name: MyAssist-debug-${{ github.run_number }}
           path: |
             app/build/outputs/apk/debug/app-debug.apk
             apk-preinstall-audit.txt
           if-no-files-found: error
           retention-days: 30
 
-  publish-release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+  signed-release:
+    name: CD - build and publish signed APK
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')))
+    needs: validate
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      actions: read
+    timeout-minutes: 45
     steps:
-      - name: Require persistent signing key for public release
-        env:
-          SIGNING_KEYSTORE: ${{ secrets.MYASSIST_SIGNING_KEYSTORE_BASE64 }}
-        run: |
-          if [[ -z "$SIGNING_KEYSTORE" ]]; then
-            echo "::error::A persistent MYASSIST_SIGNING_KEYSTORE_BASE64 must be configured before publishing a versioned release."
-            exit 1
-          fi
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
-          name: MyAssistant-debug
-          path: release
-      - name: Prepare versioned release files
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android build tools
         run: |
-          mv release/app-debug.apk "release/MyAssist-${GITHUB_REF_NAME}.apk"
-          (cd release && sha256sum "MyAssist-${GITHUB_REF_NAME}.apk" > SHA256SUMS.txt)
-      - name: Publish GitHub Release
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+          echo "$SDK_ROOT/build-tools/35.0.0" >> "$GITHUB_PATH"
+      - name: Prepare permanent MyAssist signing keystore
+        env:
+          MYASSIST_KEYSTORE_BASE64: ${{ secrets.MYASSIST_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$MYASSIST_KEYSTORE_BASE64" || { echo "::error::Configure MYASSIST_KEYSTORE_BASE64 repository secret."; exit 1; }
+          printf '%s' "$MYASSIST_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/myassist-release.jks"
+          test -s "$RUNNER_TEMP/myassist-release.jks"
+          echo "MYASSIST_KEYSTORE_PATH=$RUNNER_TEMP/myassist-release.jks" >> "$GITHUB_ENV"
+      - name: Verify signing configuration
+        env:
+          STORE_PASSWORD: ${{ secrets.MYASSIST_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MYASSIST_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MYASSIST_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$STORE_PASSWORD"
+          test -n "$KEY_ALIAS"
+          test -n "$KEY_PASSWORD"
+          keytool -list -keystore "$MYASSIST_KEYSTORE_PATH" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          {
+            echo "MYASSIST_STORE_PASSWORD=$STORE_PASSWORD"
+            echo "MYASSIST_KEY_ALIAS=$KEY_ALIAS"
+            echo "MYASSIST_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+      - name: Build signed release APK
+        run: gradle --no-daemon --stacktrace :app:assembleRelease
+      - name: Verify signature, package identity and alignment
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -s "$APK"
+          apksigner verify --verbose --print-certs "$APK"
+          aapt dump badging "$APK" | grep -Fq "package: name='com.myapk.assistant'" || { echo "::error::Unexpected applicationId; refusing to publish."; exit 1; }
+          zipalign -c -v -P 16 4 "$APK"
+          mkdir -p release
+          cp "$APK" release/MyAssist.apk
+          sha256sum release/MyAssist.apk > release/SHA256SUMS.txt
+          apksigner verify --print-certs release/MyAssist.apk > release/SIGNING-CERTIFICATE.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyAssist-signed-release-${{ github.run_number }}
+          path: |
+            release/MyAssist.apk
+            release/SHA256SUMS.txt
+            release/SIGNING-CERTIFICATE.txt
+          if-no-files-found: error
+          retention-days: 90
+      - name: Publish versioned GitHub Release for version tags
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            "release/MyAssist-${GITHUB_REF_NAME}.apk" \
-            release/apk-preinstall-audit.txt \
+            release/MyAssist.apk \
             release/SHA256SUMS.txt \
-            --title "MyAssist ${GITHUB_REF_NAME}" \
+            release/SIGNING-CERTIFICATE.txt \
+            --title "MyAssist $GITHUB_REF_NAME" \
             --generate-notes
+      - name: Remove signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/myassist-release.jks"
