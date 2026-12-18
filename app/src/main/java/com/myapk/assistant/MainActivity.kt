@@ -645,10 +645,29 @@ class MainActivity : Activity() {
         val parsed = when (val understanding = com.myapk.assistant.automation.AssistantCoordinator.understand(input)) {
             is com.myapk.assistant.automation.AssistantUnderstanding.Ready -> understanding.request
             is com.myapk.assistant.automation.AssistantUnderstanding.NeedsDetails -> {
+                val detailInput = EditText(this).apply {
+                    hint = "Enter a saved contact name"
+                    setSingleLine(true)
+                    setPadding(dp(16), dp(12), dp(16), dp(12))
+                }
+                val prefix = when (input.trim().lowercase(Locale.ROOT)) {
+                    "call", "phone" -> "call "
+                    "sms", "send sms", "send a text", "text" -> "send sms to "
+                    else -> ""
+                }
                 android.app.AlertDialog.Builder(this)
                     .setTitle("A little more detail is needed")
                     .setMessage(understanding.prompt)
-                    .setPositiveButton("OK", null)
+                    .setView(detailInput)
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Continue") { _, _ ->
+                        val detail = detailInput.text.toString().trim()
+                        if (detail.isBlank()) {
+                            toast("Please provide the missing detail.")
+                        } else {
+                            reviewLocalInstruction(prefix + detail)
+                        }
+                    }
                     .show()
                 return
             }
