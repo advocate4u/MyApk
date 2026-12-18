@@ -295,7 +295,38 @@ class MainActivity : Activity() {
                     })
                 }
                 "Assistant" -> {
-                    content.addView(sectionLabel("COMPOSE", "Type a draft or dictate in Hindi and English. Your text stays on this device."))
+                    val assistantBanner = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(16), dp(16), dp(16), dp(14))
+                        background = MyAssistDesign.heroBackground(this@MainActivity)
+                    }
+                    assistantBanner.addView(TextView(this).apply {
+                        text = "🤖  MyAssist Assistant"
+                        textSize = 19f
+                        typeface = Typeface.create("sans-serif", Typeface.BOLD)
+                        setTextColor(MyAssistDesign.INK)
+                    })
+                    assistantBanner.addView(TextView(this).apply {
+                        text = "Hindi • English • Hinglish   |   Offline on this device"
+                        textSize = 12f
+                        setTextColor(MyAssistDesign.MUTED)
+                        setPadding(0, dp(4), 0, 0)
+                    })
+                    assistantBanner.addView(TextView(this).apply {
+                        text = "Namaste! Main aapki kaise madad kar sakta hoon?\n\nAsk me to draft, dictate, read text, or review a supported phone instruction."
+                        textSize = 14f
+                        setTextColor(MyAssistDesign.INK)
+                        setPadding(dp(14), dp(12), dp(14), dp(12))
+                        background = MyAssistDesign.cardBackground(this@MainActivity)
+                    }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+                    content.addView(assistantBanner, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+                    val assistantActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+                    assistantActions.addView(button("🎙 Speak") { voiceCommandMode = false; startDictation() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { rightMargin = dp(4) })
+                    assistantActions.addView(button("⌨ Type") { editor.requestFocus(); val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager; imm.showSoftInput(editor, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT) }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(4); rightMargin = dp(4) })
+                    assistantActions.addView(button("✍ Draft") { editor.requestFocus(); toast("Write your draft below. Use Clean, Read aloud or Share when ready.") }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(4); rightMargin = dp(4) })
+                    assistantActions.addView(button("🔊 Read") { speakText() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(4) })
+                    content.addView(assistantActions, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+                    content.addView(sectionLabel("WRITE & DICTATE", "Your draft stays on this device. Offline dictation requires an imported Whisper model."))
                     language = Spinner(this).apply {
                         adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, languages.map { it.first })
                         background = MyAssistDesign.fieldBackground(this@MainActivity)
@@ -309,7 +340,7 @@ class MainActivity : Activity() {
                     }
                     content.addView(language, LinearLayout.LayoutParams(-1, dp(52)).apply { topMargin = dp(8); bottomMargin = dp(8) })
                     editor = EditText(this).apply {
-                        hint = "Speak or type here…"
+                        hint = "Type your draft or dictate in Hindi / English…"
                         gravity = Gravity.TOP or Gravity.START
                         minLines = 7
                         textSize = 16f
