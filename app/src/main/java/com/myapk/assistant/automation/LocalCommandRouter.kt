@@ -81,11 +81,11 @@ object LocalCommandRouter {
             "brightness", "volume", "location settings", "turn on location", "turn off location",
             "do not disturb", "dnd", "battery saver",
             "bluetooth", "connect device", "connect to device", "paired device",
-            "new device", "pair ", "wifi", "wi-fi", "wi fi", "wireless",
+            "new device", "headphones", "headphone", "earbuds", "earphones", "headset", "car audio", "smartwatch", "pair ", "wifi", "wi-fi", "wi fi", "wireless",
             "mobile data", "cellular data", "data on", "data off",
             "पेयर", "डिवाइस जोड़", "डिवाइस कनेक्ट", "टॉर्च", "फ्लैशलाइट",
             "लाइट चालू", "लाइट बंद", "हॉटस्पॉट", "ब्राइटनेस", "वॉल्यूम",
-            "ब्लूटूथ", "वाईफाई", "वाई-फाई", "वाई फाई", "वाईफाई चालू", "वाईफाई बंद",
+            "ब्लूटूथ", "हेडफोन", "ईयरफोन", "इयरफोन", "ईयरबड्स", "वाईफाई", "वाई-फाई", "वाई फाई", "वाईफाई चालू", "वाईफाई बंद",
             "मोबाइल डेटा", "डेटा चालू", "डेटा बंद", "इंटरनेट चालू", "इंटरनेट बंद",
             "नेट चालू", "नेट बंद", "एयरप्लेन", "हवाई जहाज मोड", "फ्लाइट मोड",
             "लोकेशन", "बैटरी सेवर", "परेशान न करें"
