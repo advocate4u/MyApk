@@ -48,6 +48,8 @@ class LocalCommandRouterTest {
             "wifi chalu karo",
             "वाई-फाई चालू करो",
             "bluetooth connect karo",
+            "connect headphones",
+            "हेडफोन कनेक्ट करो",
             "mobile data off",
             "डेटा बंद करो",
             "इंटरनेट चालू करो",
