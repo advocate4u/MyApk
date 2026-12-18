@@ -54,22 +54,22 @@ object LocalCommandRouter {
         val text = raw.lowercase(java.util.Locale.ROOT)
         val number = phonePattern.find(raw)?.value?.replace(" ", "")?.replace("-", "")
 
-        if (text.matches(Regex(""".*\b(open|show|launch)\s+(calendar|कैलेंडर)\b.*""")) ||
+        if (text.matches(Regex(""" .*\b(open|show|launch)\s+(calendar|कैलेंडर)\b.* """.trim())) ||
             text.contains("कैलेंडर खोल")) {
             return ParsedAssistantCommand(AssistantCommand.OpenCalendar, CommandRisk.REVERSIBLE)
         }
         // Explicit "open settings" requests should use their dedicated Android panel.
         // Toggle/device-management instructions continue to open MyAssist's control dashboard.
-        if (text.matches(Regex(""".*\\b(open|show|launch)\\s+(?:the\\s+)?wi-?fi\\s+settings\\b.*""")) ||
-            text.matches(Regex(""".*\\bwi-?fi\\s+settings\\b.*"""))) {
+        if (text.matches(Regex(""".*\b(open|show|launch)\s+(?:the\s+)?wi-?fi\s+settings\b.*""")) ||
+            text.matches(Regex(""".*\bwi-?fi\s+settings\b.*"""))) {
             return ParsedAssistantCommand(AssistantCommand.OpenWifiSettings, CommandRisk.REVERSIBLE)
         }
-        if (text.matches(Regex(""".*\\b(open|show|launch)\\s+(?:the\\s+)?bluetooth\\s+settings\\b.*""")) ||
-            text.matches(Regex(""".*\\bbluetooth\\s+settings\\b.*"""))) {
+        if (text.matches(Regex(""".*\b(open|show|launch)\s+(?:the\s+)?bluetooth\s+settings\b.*""")) ||
+            text.matches(Regex(""".*\bbluetooth\s+settings\b.*"""))) {
             return ParsedAssistantCommand(AssistantCommand.OpenBluetoothSettings, CommandRisk.REVERSIBLE)
         }
-        if (text.matches(Regex(""".*\\b(open|show|launch)\\s+(?:the\\s+)?(?:mobile\\s+data|internet|wireless)\\s+settings\\b.*""")) ||
-            text.matches(Regex(""".*\\b(?:mobile\\s+data|internet)\\s+settings\\b.*"""))) {
+        if (text.matches(Regex(""".*\b(open|show|launch)\s+(?:the\s+)?(?:mobile\s+data|internet|wireless)\s+settings\b.*""")) ||
+            text.matches(Regex(""".*\b(?:mobile\s+data|internet)\s+settings\b.*"""))) {
             return ParsedAssistantCommand(AssistantCommand.OpenInternetSettings, CommandRisk.REVERSIBLE)
         }
         if (text.contains("phone control") || text.contains("control center") ||
@@ -123,7 +123,8 @@ object LocalCommandRouter {
             )
         }
         if (text == "call" || text == "phone" || text.contains("call ") || text.startsWith("dial ") ||
-            text.contains("कॉल करो") || text.contains("फोन करो") || text.startsWith("call ") || text.startsWith("phone ")) {
+            text.contains("कॉल करो") || text.contains("फोन करो") || text.startsWith("call ") ||
+            text.startsWith("phone ")) {
             val recipient = extractContactName(raw, number, null)
             return ParsedAssistantCommand(AssistantCommand.OpenDialer(number, recipient), CommandRisk.SENSITIVE)
         }
