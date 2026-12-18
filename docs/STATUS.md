@@ -1,9 +1,9 @@
 # MyAssist status — implementation tracker
 
-**Earlier tested baseline:** `a89f2de2ec04de6122e97a943eb75b50c8f41197`  
-**GitHub Actions run:** https://github.com/advocate4u/MyApk/actions/runs/50025108492  
-**CI result:** PASS — merged-manifest network check, unit tests, debug APK build and artifact upload all completed successfully.  
-**Device result:** **Not verified on device** — no physical Samsung Galaxy S21 FE test has been performed. Cursor insertion must be tested with Samsung Keyboard and third-party apps. Latest tested baseline: CI passed on `dc66c7b`; subsequent offline RTI drafting changes are under CI validation.
+**Current merged baseline:** `48637ba3b2aae040cec768842b6d33b20ef4f596` (main, 2026-12-18).  
+**Previous feature-branch CI:** PASS on the same implementation SHA before merge: https://github.com/advocate4u/MyApk/actions/runs/50203825184 — lint, unit tests, debug APK build, offline-manifest guard, APK verification and artifact upload passed.  
+**Main-branch CI:** run https://github.com/advocate4u/MyApk/actions/runs/50204511584 was in progress at the last repository check; do not treat it as passed until GitHub reports success.  
+**Device result:** **Not verified on device** — no physical Samsung Galaxy S21 FE / One UI 8 acceptance test has been performed. Cursor insertion, speech accuracy, overlays, alarms and Android settings hand-offs still require device validation.
 
 ## UI and Knowledge Studio progress
 
@@ -63,7 +63,7 @@
 | Audit error handling | Partial | `app/src/main/java/com/myapk/assistant/MainActivity.kt` — `MainActivity.onCreate()` records a session event on a background thread and logs initialization failure; a user-visible audit health state and broader action-event integration remain |
 | Confirmation enforcement | Partial | `app/src/main/java/com/myapk/assistant/security/ActionDispatcher.kt` — policy gate is implemented and exposed by `SecurityStore`; it still needs wiring to a future automation intent pipeline and real external actions |
 | Prompt-injection enforcement | Partial | `app/src/main/java/com/myapk/assistant/security/PromptInjectionFirewall.kt` and `ActionDispatcher.kt` — dispatcher blocks DOCUMENT and MODEL_OUTPUT origins; future document/LLM/action pipelines must use this dispatcher before execution |
-| Speech | Partial / deliberately blocked | `app/src/main/java/com/myapk/assistant/MainActivity.kt` — `MainActivity.startDictation()` warns and blocks Android `SpeechRecognizer`; it is not treated as offline |
+| Speech | Implemented in code; native build/device validation pending | `MainActivity` uses `SpeechModelStore`, `OfflineAudioRecorder` and `WhisperNative` for user-initiated local whisper.cpp inference. Android `SpeechRecognizer` is not used as a fallback. |
 | Thermal and memory governor | Partial | `app/src/main/java/com/myapk/assistant/core/performance/RuntimePolicy.kt` — basic power/low-RAM policy exists; thermal callbacks, memory pressure handling and model unload logic remain |
 
 ## Missing
@@ -71,13 +71,13 @@
 | Capability | Status | Source file path / class evidence |
 |---|---|---|
 | Offline LLM runtime and model manager | Missing | No implementation under `app/src/main/java/com/myapk/assistant/core-ai/` |
-| whisper.cpp offline speech recognition | Missing (Phase 2) | No implementation under `app/src/main/java/com/myapk/assistant/core-speech/` |
-| Verified local Hindi/English speech packs | Missing | No local speech model/pack manager under `app/src/main/java/com/myapk/assistant/core-speech/` |
+| whisper.cpp offline speech recognition | Implemented in code; build/device validation pending | Native whisper.cpp v1.7.6 JNI runtime in `app/src/main/cpp`; multilingual model import and SHA-256 validation in `speech/SpeechModelStore.kt`. |
+| Local Hindi/English speech model | Partial | User imports a multilingual GGML model manually; no in-app download, signed publisher catalogue, model chooser or verified publisher provenance. |
 | Knowledge Studio OCR | Implemented in code; CI/device validation pending | `app/src/main/java/com/myapk/assistant/knowledge/OfflineDocumentOcr.kt` — `OfflineDocumentOcr` |
 | Embeddings, semantic retrieval and offline answer generation | Missing | Current search is lexical and returns source passages only; no model-generated answers |
 | Custom keyboard / IME insertion | Missing | No `InputMethodService` class or IME service registration in `app/src/main/AndroidManifest.xml` |
-| Accessibility-based cross-app insertion | Missing | No accessibility service class or service registration in `app/src/main/AndroidManifest.xml` |
-| Full automation intent pipeline | Missing | Security policy dispatcher exists at `app/src/main/java/com/myapk/assistant/security/ActionDispatcher.kt`; no natural-language intent planner or app-action adapters are connected yet |
+| Accessibility-based cross-app insertion | Implemented in code; device validation pending | `KeyboardVisibilityService` detects IME visibility and performs explicit clipboard paste into an eligible focused editable field; it does not read field text. This is not a custom IME. |
+| Full automation intent pipeline | Partial | `AssistantCoordinator` + `LocalCommandRouter` classify a limited deterministic command set; MainActivity shows a review and uses guarded Android hand-offs. This is not an LLM or general natural-language planner. |
 | Quick Settings tile and Samsung side-key integration | Missing | No `TileService` or side-key integration class in `app/src/main/AndroidManifest.xml` |
 | Encrypted backup/restore and complete deletion workflow | Missing | No backup/restore implementation under `app/src/main/java/com/myapk/assistant/` |
 | Physical device verification | Missing | No S21 FE device test report exists |
@@ -98,7 +98,7 @@
 ## Offline and privacy guarantees
 
 - The app manifest and merged dependency manifest were checked in CI; the merged manifest contains no `android.permission.INTERNET`.
-- The app blocks Android `SpeechRecognizer` because the system speech provider cannot be assumed offline. Offline `whisper.cpp` is Phase 2 work.
+- Dictation uses user-initiated `AudioRecord` capture and local whisper.cpp JNI inference after the user imports a multilingual GGML model. Android `SpeechRecognizer` is not used as a network-capable fallback. Model import and native/device acceptance remain separate verification gates.
 - Durable assistant settings are AES-GCM encrypted before being written to DataStore. The AES key is Android Keystore-backed.
 - Newly imported Knowledge Studio files are encrypted at rest with streaming AES-256-GCM using a separate Android Keystore key; plaintext is created only in a private temporary cache during local extraction and deleted afterward. Older pre-encryption imports are labeled as legacy plaintext; the user can explicitly request a verified encryption migration, and the original is removed only after successful verification.
 - The SQLCipher database key is randomly generated and wrapped by an Android Keystore AES-GCM key.
@@ -114,7 +114,7 @@
 5. Add instrumented tests for real Android Keystore invalidation and SQLCipher persistence on-device.
 6. Verify runtime behaviour, overlay permissions, battery use, thermal response and data migration on the actual Samsung Galaxy S21 FE.
 
-**Phase boundary:** Phase 0 and Phase 1 foundations are committed. Phase 2 speech work is in progress; refer to the speech sections above and the current Actions run for validation.
+**Phase boundary:** Core privacy/security foundations, deterministic command routing, local knowledge extraction/search, and a whisper.cpp speech path are present in main. Phase 2 speech is implemented in code but still requires main-branch CI and S21 FE runtime validation. Offline LLM/RAG, wake phrase, custom IME and physical-device acceptance remain outstanding.
 
 
 ## Keyboard-aware floating assistant — implementation in progress
