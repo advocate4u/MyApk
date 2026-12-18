@@ -37,6 +37,14 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Calculate monotonic Android version
+        run: |
+          set -euo pipefail
+          VERSION_CODE=$((GITHUB_RUN_NUMBER + 1000))
+          VERSION_NAME="1.7.$GITHUB_RUN_NUMBER"
+          echo "MYASSIST_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "MYASSIST_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "Building MyAssist $VERSION_NAME (versionCode $VERSION_CODE)"
       - name: Verify merged manifest has no INTERNET permission
         run: |
           gradle --no-daemon :app:processDebugManifest
@@ -101,6 +109,14 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
+      - name: Calculate monotonic Android version
+        run: |
+          set -euo pipefail
+          VERSION_CODE=$((GITHUB_RUN_NUMBER + 1000))
+          VERSION_NAME="1.7.$GITHUB_RUN_NUMBER"
+          echo "MYASSIST_VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "MYASSIST_VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "Building MyAssist $VERSION_NAME (versionCode $VERSION_CODE)"
       - name: Install Android build tools
         run: |
           set -euo pipefail
