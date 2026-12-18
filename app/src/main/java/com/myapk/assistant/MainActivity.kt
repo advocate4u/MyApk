@@ -1258,6 +1258,10 @@ class MainActivity : Activity() {
                 val lang = when (language.selectedItemPosition) { 0 -> "auto"; 1 -> "hi"; else -> "en" }
                 val result = WhisperNative.transcribe(model.file.absolutePath, pcm, lang)
                 runOnUiThread {
+                    // Stop must cancel delivery as well as microphone capture. Native
+                    // inference cannot be interrupted safely mid-call, so discard its
+                    // result if the user stopped while transcription was running.
+                    if (!listening || isFinishing || isDestroyed) return@runOnUiThread
                     if (result.startsWith("ERROR:")) {
                         voiceCommandMode = false
                         pendingFollowUpPrefix = null
