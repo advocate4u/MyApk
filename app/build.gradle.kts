@@ -3,6 +3,8 @@ plugins {
  id("org.jetbrains.kotlin.android")
 }
 val stableKeystorePath = System.getenv("MYASSIST_KEYSTORE_PATH")
+val myAssistVersionCode = (System.getenv("MYASSIST_VERSION_CODE") ?: "8").toInt()
+val myAssistVersionName = System.getenv("MYASSIST_VERSION_NAME") ?: "1.7-alarm-fix"
 
 android {
  namespace = "com.myapk.assistant"
@@ -11,8 +13,8 @@ android {
   applicationId = "com.myapk.assistant"
   minSdk = 29
   targetSdk = 35
-  versionCode = 8
-  versionName = "1.7-alarm-fix"
+  versionCode = myAssistVersionCode
+  versionName = myAssistVersionName
   ndk { abiFilters += listOf("arm64-v8a") }
   externalNativeBuild { cmake { cppFlags += listOf("-std=c++17") } }
  }
