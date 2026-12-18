@@ -1117,6 +1117,7 @@ class MainActivity : Activity() {
             } else {
                 pendingDictationStart = false
                 voiceCommandMode = false
+                pendingFollowUpPrefix = null
                 updateMicUi("Microphone permission denied. Tap the microphone and allow access to dictate.")
                 toast("Microphone permission is needed for dictation. You can still type and use the other tools.")
             }
@@ -1131,6 +1132,7 @@ class MainActivity : Activity() {
             .setNegativeButton("Not now") { _, _ ->
                 pendingDictationStart = false
                 voiceCommandMode = false
+                pendingFollowUpPrefix = null
                 updateMicUi("Offline speech model not imported. You can still type.")
             }
             .setPositiveButton("Choose file") { _, _ ->
@@ -1187,6 +1189,7 @@ class MainActivity : Activity() {
                     runOnUiThread {
                         pendingDictationStart = false
                         voiceCommandMode = false
+                        pendingFollowUpPrefix = null
                         toast("Model import failed: ${error.message ?: "invalid model"}")
                         updateMicUi("Model import failed. You can still type or choose another local model.")
                     }
@@ -1222,6 +1225,7 @@ class MainActivity : Activity() {
                         .setNegativeButton("Not now") { _, _ ->
                             pendingDictationStart = false
                             voiceCommandMode = false
+                            pendingFollowUpPrefix = null
                             updateMicUi("Offline speech model required. Typing remains available.")
                         }
                         .setPositiveButton("Import model") { _, _ -> chooseSpeechModel() }
@@ -1253,10 +1257,12 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     if (result.startsWith("ERROR:")) {
                         voiceCommandMode = false
+                        pendingFollowUpPrefix = null
                         updateMicUi("Transcription failed. Check the model and available memory.")
                         toast("Offline transcription failed. Check the model file and available memory.")
                     } else if (result.isBlank()) {
                         voiceCommandMode = false
+                        pendingFollowUpPrefix = null
                         updateMicUi("No speech detected. Tap the microphone to try again.")
                         toast("No speech detected. Please try again.")
                     } else {
@@ -1287,6 +1293,7 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     if (listening) {
                         voiceCommandMode = false
+                        pendingFollowUpPrefix = null
                         updateMicUi("Dictation unavailable. Check the imported model, native runtime and microphone permission.")
                         toast("Offline dictation: ${error.message ?: error.javaClass.simpleName}")
                     }
