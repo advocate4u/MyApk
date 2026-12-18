@@ -10,7 +10,7 @@ MyAssist follows the signed-APK release pattern used by MyAdv, with a separate d
 - Version tags such as `v1.0.0`: the same signed release build plus a GitHub Release containing the APK and verification files.
 - Manual workflow dispatch: CI plus signed release build.
 
-The application ID is guarded as `com.myapk.assistant`. The release must be signed by the same permanent keystore for Android to accept it as an update to an existing installation.
+The application ID is guarded as `com.myapk.assistant`. CI/CD generates a monotonically increasing Android versionCode from the workflow run number and a matching `1.7.<run number>` versionName. The release must be signed by the same permanent keystore for Android to accept it as an update to an existing installation.
 
 ## One-time signing setup
 
