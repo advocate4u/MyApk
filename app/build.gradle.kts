@@ -38,10 +38,7 @@ android {
    if (!stableKeystorePath.isNullOrBlank()) signingConfig = signingConfigs.getByName("stableDebug")
   }
   getByName("release") {
-   if (stableKeystorePath.isNullOrBlank()) {
-    throw GradleException("A persistent MYASSIST release keystore is required for release builds.")
-   }
-   signingConfig = signingConfigs.getByName("stableRelease")
+   if (!stableKeystorePath.isNullOrBlank()) signingConfig = signingConfigs.getByName("stableRelease")
    isMinifyEnabled = false
   }
  }
