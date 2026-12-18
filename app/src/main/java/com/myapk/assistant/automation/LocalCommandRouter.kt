@@ -90,7 +90,15 @@ object LocalCommandRouter {
             "नेट चालू", "नेट बंद", "एयरप्लेन", "हवाई जहाज मोड", "फ्लाइट मोड",
             "लोकेशन", "बैटरी सेवर", "परेशान न करें"
         )
-        if (phoneControlPhrases.any { text.contains(it) }) {
+        val hasPhoneActionIntent = Regex(
+            """\\b(open|show|turn\\s+on|turn\\s+off|enable|disable|connect|pair|adjust|increase|decrease|set|on|off|chalu|band|karo)\\b"""
+        ).containsMatchIn(text) || listOf(
+            "चालू", "बंद", "खोल", "जोड़", "कनेक्ट", "पेयर", "कम करो", "बढ़ाओ", "कर दो"
+        ).any { text.contains(it) }
+        val isPhoneControlDestination = text.contains("phone control") ||
+            text.contains("control center") || text.contains("settings")
+        if (phoneControlPhrases.any { text.contains(it) } &&
+            (hasPhoneActionIntent || isPhoneControlDestination)) {
             return ParsedAssistantCommand(AssistantCommand.OpenPhoneControl(raw), CommandRisk.REVERSIBLE)
         }
         if (text.contains("secretary") || text.contains("सेक्रेटरी") || text.contains("personal assistant") ||
