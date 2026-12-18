@@ -24,9 +24,9 @@ import android.graphics.Typeface
  * own system panels; MyAssist never claims a setting changed merely because a panel opened.
  */
 class PhoneControlActivity : Activity() {
-    private val bg = Color.rgb(246, 248, 251)
-    private val ink = Color.rgb(25, 45, 75)
-    private val muted = Color.rgb(92, 105, 123)
+    private val bg = MyAssistDesign.PAGE
+    private val ink = MyAssistDesign.INK
+    private val muted = MyAssistDesign.MUTED
     private var torchOn = false
     private var torchCameraId: String? = null
     private var torchStatus: TextView? = null
@@ -38,6 +38,10 @@ class PhoneControlActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildDashboard()
+        intent.getStringExtra(EXTRA_INITIAL_INSTRUCTION)?.takeIf { it.isNotBlank() }?.let { instruction ->
+            command?.setText(instruction)
+            command?.post { runQuickInstruction(instruction) }
+        }
     }
 
     override fun onResume() {
@@ -50,25 +54,41 @@ class PhoneControlActivity : Activity() {
         window.statusBarColor = MyAssistDesign.PAGE
         window.navigationBarColor = MyAssistDesign.PAGE
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(16, 10, 16, 8); setBackgroundColor(MyAssistDesign.PAGE) }
-        val scrollContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(2, 8, 2, 14) }
-        val scroll = ScrollView(this).apply { addView(scrollContent) }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+            setBackgroundColor(MyAssistDesign.PAGE)
+            setOnApplyWindowInsetsListener { view, insets ->
+                val bars = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+                    insets.getInsets(android.view.WindowInsets.Type.systemBars())
+                else null
+                view.setPadding(
+                    (bars?.left ?: insets.systemWindowInsetLeft) + dp(18),
+                    (bars?.top ?: insets.systemWindowInsetTop) + dp(8),
+                    (bars?.right ?: insets.systemWindowInsetRight) + dp(18),
+                    (bars?.bottom ?: insets.systemWindowInsetBottom) + dp(8)
+                )
+                insets
+            }
+        }
+        val scrollContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(2), dp(8), dp(2), dp(18)) }
+        val scroll = ScrollView(this).apply { clipToPadding = false; overScrollMode = View.OVER_SCROLL_NEVER; addView(scrollContent) }
         scrollContent.addView(TextView(this).apply {
-            text = "Phone Control Center"
-            textSize = 25f
-            typeface = Typeface.DEFAULT_BOLD
+            text = "Phone control"
+            textSize = 28f
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
             setTextColor(ink)
         })
         scrollContent.addView(TextView(this).apply {
-            text = "Control common phone features from one place. Hindi and English voice instructions can be connected through MyAssist's instruction engine."
+            text = "Run an approved English or Hindi instruction, or use the controls below. Restricted settings open Android's own secure panels."
             textSize = 14f
             setTextColor(muted)
-            setPadding(0, 8, 0, 14)
+            setPadding(0, dp(8), 0, dp(14)); setLineSpacing(dp(3).toFloat(), 1f)
         })
         status = TextView(this).apply {
             textSize = 13f
             setTextColor(ink)
-            setPadding(14, 12, 14, 12)
+            setPadding(dp(16), dp(14), dp(16), dp(14))
             background = MyAssistDesign.cardBackground(this@PhoneControlActivity)
         }
         scrollContent.addView(status)
@@ -77,7 +97,7 @@ class PhoneControlActivity : Activity() {
             hint = "Try: turn on torch / open Wi-Fi / pair Bluetooth"
             textSize = 14f
             setSingleLine(true)
-            setPadding(12, 10, 12, 10)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
             background = MyAssistDesign.fieldBackground(this@PhoneControlActivity)
         }
         scrollContent.addView(command)
@@ -86,7 +106,7 @@ class PhoneControlActivity : Activity() {
             text = "Quick instructions recognise common English and Hindi phrases for flashlight, Bluetooth, Wi-Fi, mobile data, hotspot, airplane mode, brightness, volume, location, DND and battery saver. Android may require you to finish the action in its system panel."
             textSize = 12f
             setTextColor(muted)
-            setPadding(0, 4, 0, 12)
+            setPadding(0, dp(4), 0, dp(12))
         })
 
         section(scrollContent, "Connectivity")
@@ -109,13 +129,13 @@ class PhoneControlActivity : Activity() {
         section(scrollContent, "Device controls")
         card(scrollContent, "Flashlight", "Toggle the phone torch. Android may ask for camera permission because the torch is controlled through the camera service.",
             "Toggle flashlight" to { toggleTorch() })
-        torchStatus = TextView(this).apply { text = "Flashlight state: not checked"; textSize = 12f; setTextColor(muted); setPadding(4, 0, 4, 8) }
+        torchStatus = TextView(this).apply { text = "Flashlight state: not checked"; textSize = 12f; setTextColor(muted); setPadding(dp(4), 0, dp(4), dp(8)) }
         scrollContent.addView(torchStatus)
         card(scrollContent, "Volume", "Adjust media volume using the phone's normal volume stream.",
             "Media volume" to { showVolumeControl() },
             "Sound & vibration settings" to { openSettings(Settings.ACTION_SOUND_SETTINGS) })
         section(scrollContent, "Display & accessibility")
-        brightnessLabel = TextView(this).apply { textSize = 13f; setTextColor(ink); setPadding(0, 6, 0, 4) }
+        brightnessLabel = TextView(this).apply { textSize = 13f; setTextColor(ink); setPadding(0, dp(6), 0, dp(4)) }
         scrollContent.addView(brightnessLabel)
         brightnessSeek = SeekBar(this).apply {
             max = 100
@@ -146,13 +166,15 @@ class PhoneControlActivity : Activity() {
             text = "Privacy & Android limits\nMyAssist works offline. Android may require you to approve a system panel, pairing prompt, special permission or device action. Mobile data, Wi-Fi toggles, airplane mode, DND and some radios cannot be silently changed by ordinary apps. A successful hand-off is not reported as a successful state change."
             textSize = 12f
             setTextColor(muted)
-            setPadding(4, 18, 4, 12)
+            setPadding(dp(4), dp(18), dp(4), dp(12))
         })
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        val footer = LinearLayout(this).apply { setPadding(12, 6, 12, 8); gravity = Gravity.CENTER }
+        val footer = LinearLayout(this).apply { setPadding(dp(12), dp(6), dp(12), dp(8)); gravity = Gravity.CENTER }
         footer.addView(actionButton("← Back to MyAssist") { finish() })
         root.addView(footer)
         setContentView(root)
+        root.requestApplyInsets()
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
     }
 
     private fun section(parent: LinearLayout, title: String) {
@@ -161,18 +183,18 @@ class PhoneControlActivity : Activity() {
             textSize = 17f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(ink)
-            setPadding(0, 18, 0, 8)
+            setPadding(0, dp(18), 0, dp(8))
         })
     }
 
     private fun card(parent: LinearLayout, title: String, description: String, vararg actions: Pair<String, () -> Unit>) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(16, 14, 16, 14)
+            setPadding(dp(18), dp(16), dp(18), dp(16))
             background = MyAssistDesign.cardBackground(this@PhoneControlActivity)
         }
-        box.addView(TextView(this).apply { text = title; textSize = 16f; typeface = Typeface.DEFAULT_BOLD; setTextColor(ink) })
-        box.addView(TextView(this).apply { text = description; textSize = 12f; setTextColor(muted); setPadding(0, 4, 0, 8) })
+        box.addView(TextView(this).apply { text = title; textSize = 17f; typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL); setTextColor(ink) })
+        box.addView(TextView(this).apply { text = description; textSize = 13f; setTextColor(muted); setPadding(0, dp(6), 0, dp(10)) })
         actions.forEach { (label, action) -> box.addView(actionButton(label, action)) }
         val lp = LinearLayout.LayoutParams(-1, -2)
         lp.bottomMargin = 10
@@ -186,8 +208,8 @@ class PhoneControlActivity : Activity() {
             textSize = 13f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(ink)
-            background = MyAssistDesign.buttonBackground(this@PhoneControlActivity)
-            minHeight = 48
+            background = MyAssistDesign.ripple(this@PhoneControlActivity, MyAssistDesign.buttonBackground(this@PhoneControlActivity))
+            minHeight = dp(50)
             setOnClickListener { action() }
         }
 
@@ -206,34 +228,59 @@ class PhoneControlActivity : Activity() {
     }
 
     private fun openPanel(action: String, fallback: String) {
+        val panelIntent = Intent(action)
         try {
-            startActivity(Intent(action))
-        } catch (_: Exception) {
-            openSettings(fallback)
+            if (panelIntent.resolveActivity(packageManager) != null) {
+                startActivity(panelIntent)
+                return
+            }
+        } catch (_: SecurityException) {
+            // Fall back to the documented Settings screen; never attempt a privileged toggle.
+        } catch (_: android.content.ActivityNotFoundException) {
+            // Older One UI builds may not expose the quick settings panel intent.
         }
+        openSettings(fallback)
     }
 
     private fun openSettings(action: String, data: String? = null) {
+        val intent = Intent(action).apply {
+            if (data != null) this.data = android.net.Uri.parse(data)
+        }
         try {
-            val intent = Intent(action)
-            if (data != null) intent.data = android.net.Uri.parse(data)
-            startActivity(intent)
+            if (intent.resolveActivity(packageManager) != null) {
+                startActivity(intent)
+                return
+            }
+        } catch (_: SecurityException) {
+            toast("Android blocked this settings shortcut. Opening the main Settings app instead.")
+        } catch (_: android.content.ActivityNotFoundException) {
+            toast("This settings page is not exposed on this phone. Opening the main Settings app.")
+        }
+        try {
+            startActivity(Intent(Settings.ACTION_SETTINGS))
         } catch (_: Exception) {
-            toast("This settings page is not available on this Android build.")
+            toast("Android could not open Settings. Please open the Settings app manually.")
         }
     }
 
-    private fun toggleTorch() {
+    private var requestedTorchState: Boolean? = null
+
+    private fun toggleTorch() = setTorch(!torchOn)
+
+    private fun setTorch(enabled: Boolean) {
         if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestedTorchState = enabled
             requestPermissions(arrayOf(Manifest.permission.CAMERA), 6101)
             return
         }
         try {
             val manager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
-            val id = torchCameraId ?: manager.cameraIdList.firstOrNull { manager.getCameraCharacteristics(it).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true }
+            val id = torchCameraId ?: manager.cameraIdList.firstOrNull {
+                manager.getCameraCharacteristics(it).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+            }
             if (id == null) { toast("No flashlight is available on this device."); return }
-            torchOn = !torchOn
-            manager.setTorchMode(id, torchOn)
+            manager.setTorchMode(id, enabled)
+            torchOn = enabled
             torchCameraId = id
             torchStatus?.text = if (torchOn) "Flashlight state: on" else "Flashlight state: off"
         } catch (error: Exception) {
@@ -245,7 +292,9 @@ class PhoneControlActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 6101) {
-            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) toggleTorch()
+            val requested = requestedTorchState
+            requestedTorchState = null
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) setTorch(requested ?: true)
             else toast("Camera permission denied; flashlight control is unavailable.")
         }
     }
@@ -292,19 +341,36 @@ class PhoneControlActivity : Activity() {
         if (text.isBlank()) { toast("Enter an instruction first."); return }
         fun matches(vararg phrases: String) = phrases.any { phrase -> text.contains(phrase) }
         when {
-            matches("torch", "flashlight", "टॉर्च", "फ्लैशलाइट", "बत्ती जलाओ", "बत्ती बंद") -> toggleTorch()
-            matches("bluetooth", "ब्लूटूथ", "earbud", "pair", "connect device", "डिवाइस जोड़", "पेयर", "कनेक्ट ब्लूटूथ") ->
+            matches("torch", "flashlight", "टॉर्च", "फ्लैशलाइट", "बत्ती", "टॉर्च जलाओ", "टॉर्च बंद") -> {
+                val wantsOff = Regex("""\b(off|disable)\b""").containsMatchIn(text) ||
+                    matches("turn off", "switch off", "बंद", "ऑफ", "बंद कर")
+                val wantsOn = Regex("""\b(on|enable)\b""").containsMatchIn(text) ||
+                    matches("turn on", "switch on", "जलाओ", "चालू", "चालू कर", "ऑन")
+                when {
+                    wantsOff -> setTorch(false)
+                    wantsOn -> setTorch(true)
+                    else -> toggleTorch()
+                }
+            }
+            matches("bluetooth", "ब्लूटूथ", "earbud", "pair", "connect device", "connect new device", "new device", "paired device", "connect to paired", "डिवाइस जोड़", "पेयर", "कनेक्ट ब्लूटूथ") ->
                 openPanel("android.settings.panel.action.BLUETOOTH", Settings.ACTION_BLUETOOTH_SETTINGS)
-            matches("wi-fi", "wifi", "वाई फाई", "वाई-फाई", "internet", "इंटरनेट", "नेटवर्क जोड़") ->
-                openPanel("android.settings.panel.action.INTERNET_CONNECTIVITY", Settings.ACTION_WIFI_SETTINGS)
+
             matches("mobile data", "sim", "मोबाइल डेटा", "मोबाइल इंटरनेट", "सिम सेटिंग", "डेटा चालू", "डेटा बंद") ->
                 openSettings(Settings.ACTION_DATA_ROAMING_SETTINGS)
+            matches("wi-fi", "wifi", "वाई फाई", "वाई-फाई", "वाईफाई", "internet", "इंटरनेट", "नेटवर्क जोड़") ->
+                openPanel("android.settings.panel.action.INTERNET_CONNECTIVITY", Settings.ACTION_WIFI_SETTINGS)
             matches("hotspot", "हॉटस्पॉट", "टेथरिंग", "वाई फाई शेयर") -> openSettings("android.settings.TETHER_SETTINGS")
             matches("airplane", "flight mode", "एयरप्लेन", "हवाई जहाज मोड", "फ्लाइट मोड") ->
                 openSettings(Settings.ACTION_AIRPLANE_MODE_SETTINGS)
-            matches("brightness", "screen light", "ब्राइटनेस", "स्क्रीन रोशनी", "स्क्रीन की रोशनी") ->
-                openSettings(Settings.ACTION_DISPLAY_SETTINGS)
-            matches("volume", "आवाज़", "आवाज", "वॉल्यूम", "ध्वनि") -> showVolumeControl()
+            matches("brightness", "screen light", "ब्राइटनेस", "स्क्रीन रोशनी", "स्क्रीन की रोशनी") -> {
+                val percent = instructionPercent(text)
+                if (percent != null) applyBrightness(percent)
+                else openSettings(Settings.ACTION_DISPLAY_SETTINGS)
+            }
+            matches("volume", "आवाज़", "आवाज", "वॉल्यूम", "ध्वनि") -> {
+                val percent = instructionPercent(text)
+                if (percent != null) setMediaVolumePercent(percent) else showVolumeControl()
+            }
             matches("location", "लोकेशन", "स्थान", "जीपीएस", "gps") -> openSettings(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
             matches("dnd", "do not disturb", "डू नॉट डिस्टर्ब", "परेशान न करें", "डिस्टर्ब") ->
                 openSettings(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
@@ -314,5 +380,30 @@ class PhoneControlActivity : Activity() {
         }
     }
 
+    private fun instructionPercent(text: String): Int? {
+        val match = Regex("""(?i)(?:to|at|से)\s*(\d{1,3})\s*%?|\b(\d{1,3})\s*%""").find(text)
+        val value = (match?.groupValues?.get(1)?.takeIf { it.isNotBlank() }
+            ?: match?.groupValues?.get(2))?.toIntOrNull() ?: return null
+        if (value !in 0..100) {
+            toast("Choose a percentage from 0 to 100.")
+            return null
+        }
+        return value
+    }
+
+    private fun setMediaVolumePercent(percent: Int) {
+        val audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+        val target = (max * percent / 100.0).toInt().coerceIn(0, max)
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
+        toast("Media volume set to $percent%.")
+    }
+
+    private fun dp(value: Int): Int = MyAssistDesign.dp(this, value)
+
     private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+
+    companion object {
+        const val EXTRA_INITIAL_INSTRUCTION = "com.myapk.assistant.INITIAL_PHONE_INSTRUCTION"
+    }
 }

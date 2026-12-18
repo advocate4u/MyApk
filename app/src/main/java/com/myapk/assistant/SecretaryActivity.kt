@@ -23,8 +23,8 @@ import java.util.Calendar
  * Android app: MyAssist opens a dialer/composer/editor and never silently calls or sends.
  */
 class SecretaryActivity : Activity() {
-    private val ink = 0xff19345a.toInt()
-    private val muted = 0xff5c697b.toInt()
+    private val ink = MyAssistDesign.INK
+    private val muted = MyAssistDesign.MUTED
     private var phone: EditText? = null
     private var message: EditText? = null
     private var alarmTime: EditText? = null
@@ -40,17 +40,32 @@ class SecretaryActivity : Activity() {
         window.statusBarColor = MyAssistDesign.PAGE
         window.navigationBarColor = MyAssistDesign.PAGE
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(16, 12, 16, 10); setBackgroundColor(MyAssistDesign.PAGE) }
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(2, 10, 2, 16) }
-        val scroll = ScrollView(this).apply { addView(content) }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(8), dp(18), dp(8))
+            setBackgroundColor(MyAssistDesign.PAGE)
+            setOnApplyWindowInsetsListener { view, insets ->
+                val bars = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R)
+                    insets.getInsets(android.view.WindowInsets.Type.systemBars()) else null
+                view.setPadding(
+                    (bars?.left ?: insets.systemWindowInsetLeft) + dp(18),
+                    (bars?.top ?: insets.systemWindowInsetTop) + dp(8),
+                    (bars?.right ?: insets.systemWindowInsetRight) + dp(18),
+                    (bars?.bottom ?: insets.systemWindowInsetBottom) + dp(8)
+                )
+                insets
+            }
+        }
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(2), dp(8), dp(2), dp(18)) }
+        val scroll = ScrollView(this).apply { clipToPadding = false; overScrollMode = View.OVER_SCROLL_NEVER; addView(content) }
         content.addView(TextView(this).apply {
-            text = "Personal secretary"; textSize = 25f; setTextColor(ink)
+            text = "Personal secretary"; textSize = 28f; setTextColor(ink); typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
             setTypeface(null, android.graphics.Typeface.BOLD)
-            setPadding(2, dp(8), 2, dp(4))
+            setPadding(dp(2), dp(8), dp(2), dp(4))
         })
         content.addView(TextView(this).apply {
             text = "Create reminders and meetings, set alarms, or open your phone's communication apps. Android keeps the final action under your control."
-            textSize = 14f; setTextColor(muted); setPadding(dp(2), dp(8), dp(2), dp(16))
+            textSize = 14f; setTextColor(muted); setPadding(dp(2), dp(8), dp(2), dp(16)); setLineSpacing(dp(3).toFloat(), 1f)
         })
 
         section(content, "Calls & messages")
@@ -63,7 +78,7 @@ class SecretaryActivity : Activity() {
         })
         content.addView(TextView(this).apply {
             text = "Privacy: MyAssist does not read SMS or call logs. Calls and messages are handed to Android's dialer or messaging app; you review and complete them there."
-            textSize = 12f; setTextColor(muted); setPadding(0, 4, 0, 12)
+            textSize = 12f; setTextColor(muted); setPadding(0, dp(4), 0, dp(12))
         })
 
         section(content, "Calendar & reminders")
@@ -96,23 +111,54 @@ class SecretaryActivity : Activity() {
         content.addView(action("Set alarm") { setAlarm() })
         content.addView(TextView(this).apply {
             text = "Android may show a confirmation screen. MyAssist does not silently send messages, place calls, or alter alarms without the system app."
-            textSize = 12f; setTextColor(muted); setPadding(0, 12, 0, 12)
+            textSize = 12f; setTextColor(muted); setPadding(0, dp(12), 0, dp(12))
         })
-        val footer = LinearLayout(this).apply { gravity = Gravity.CENTER; setPadding(8, 6, 8, 8) }
+        val footer = LinearLayout(this).apply { gravity = Gravity.CENTER; setPadding(dp(8), dp(6), dp(8), dp(8)) }
         footer.addView(action("← Back to MyAssist") { finish() })
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(footer)
         setContentView(root)
+        root.requestApplyInsets()
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        intent.getStringExtra(EXTRA_INITIAL_INSTRUCTION)?.takeIf { it.isNotBlank() }?.let { instruction ->
+            val parsed = SecretaryInstructionParser.parse(instruction)
+            eventTitle?.setText(parsed.title)
+            if (parsed.dayOffset != null || parsed.hourOfDay != null) {
+                val now = Calendar.getInstance()
+                selectedStart = (now.clone() as Calendar).apply {
+                    if (parsed.dayOffset != null) add(Calendar.DAY_OF_YEAR, parsed.dayOffset)
+                    if (parsed.hourOfDay != null) {
+                        set(Calendar.HOUR_OF_DAY, parsed.hourOfDay)
+                        set(Calendar.MINUTE, parsed.minute ?: 0)
+                        set(Calendar.SECOND, 0)
+                        set(Calendar.MILLISECOND, 0)
+                        if (parsed.dayOffset == null && timeInMillis <= now.timeInMillis) add(Calendar.DAY_OF_YEAR, 1)
+                    } else {
+                        add(Calendar.HOUR_OF_DAY, 1)
+                        set(Calendar.MINUTE, 0)
+                        set(Calendar.SECOND, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }
+                }
+            }
+            updateEventDateTimeLabel()
+            val detected = buildList {
+                if (parsed.dayOffset != null) add(if (parsed.dayOffset == 1) "tomorrow" else "today")
+                if (parsed.hourOfDay != null) add(String.format(java.util.Locale.getDefault(), "%02d:%02d", parsed.hourOfDay, parsed.minute ?: 0))
+            }
+            toast(if (detected.isEmpty()) "Instruction received. Review the title and choose the date and time."
+                else "Detected ${detected.joinToString(" at ")}. Review the title and date/time before creating it.")
+        }
     }
 
     private fun section(parent: LinearLayout, title: String) {
         val header = TextView(this).apply {
-            text = title.uppercase()
+            text = title
             textSize = 12f
             letterSpacing = 0.06f
-            setTextColor(0xff315b89.toInt())
+            setTextColor(MyAssistDesign.ACCENT)
             setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL))
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            setPadding(dp(16), dp(14), dp(16), dp(14))
             background = MyAssistDesign.cardBackground(this@SecretaryActivity)
         }
         parent.addView(header, LinearLayout.LayoutParams(-1, -2).apply {
@@ -127,22 +173,22 @@ class SecretaryActivity : Activity() {
     private fun field(parent: LinearLayout, hintText: String, lines: Int = 1): EditText {
         val edit = EditText(this).apply {
             hint = hintText; textSize = 15f; minLines = lines; maxLines = if (lines == 1) 2 else 5
-            setPadding(12, 8, 12, 8); setBackgroundColor(android.graphics.Color.WHITE)
+            setPadding(dp(14), dp(12), dp(14), dp(12)); setBackgroundColor(android.graphics.Color.WHITE)
         }
         edit.background = MyAssistDesign.fieldBackground(this)
         edit.setTextColor(ink)
         edit.setHintTextColor(0xff8996a8.toInt())
-        parent.addView(edit, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 5; bottomMargin = 7 })
+        parent.addView(edit, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5); bottomMargin = dp(7) })
         return edit
     }
 
     private fun action(label: String, run: () -> Unit): Button = Button(this).apply {
         text = label; isAllCaps = false; textSize = 14f
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-        setTextColor(0xff1f446f.toInt())
-        background = MyAssistDesign.buttonBackground(this@SecretaryActivity)
-        minHeight = 50; elevation = 1.5f; setPadding(16, 8, 16, 8)
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = 4; bottomMargin = 4 }
+        setTextColor(MyAssistDesign.ACCENT)
+        background = MyAssistDesign.ripple(this@SecretaryActivity, MyAssistDesign.buttonBackground(this@SecretaryActivity))
+        minHeight = dp(52); elevation = dp(1).toFloat(); setPadding(dp(16), dp(10), dp(16), dp(10))
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4); bottomMargin = dp(4) }
         setOnClickListener { run() }
     }
 
@@ -230,4 +276,8 @@ class SecretaryActivity : Activity() {
     }
 
     private fun toast(value: String) = Toast.makeText(this, value, Toast.LENGTH_LONG).show()
+
+    companion object {
+        const val EXTRA_INITIAL_INSTRUCTION = "com.myapk.assistant.INITIAL_SECRETARY_INSTRUCTION"
+    }
 }

@@ -23,6 +23,36 @@ Target: Samsung Galaxy S21 FE, One UI 8 / Android 16. Record OS build, app versi
 - [ ] Disable feature and confirm overlay/foreground notification stops.
 - [ ] Reboot with restoration enabled and verify Android permits restoration; repeat with it disabled.
 
+## Phone instructions and secretary
+
+- [ ] Enter "turn on flashlight", review the proposed action, confirm, and verify the torch turns on only after the review.
+- [ ] Enter "turn off flashlight" while the torch is on; verify the explicit off instruction is not treated as a toggle.
+- [ ] Enter "turn on Bluetooth" and verify Android's Bluetooth panel opens; pair a new device using the system UI.
+- [ ] Enter "connect to paired device" and verify the Bluetooth/device UI opens without claiming a connection succeeded.
+- [ ] Test Wi-Fi, mobile data, hotspot, airplane mode, location, DND and battery-saver instructions; confirm Android restricted settings are handed off to system UI.
+- [ ] Cancel a reviewed command and verify no action launches.
+- [ ] Review a call instruction and confirm only the dialer opens; no call is placed.
+- [ ] Review an SMS instruction and confirm only the composer opens; no message is sent.
+- [ ] Review a meeting/reminder instruction, verify its text is prefilled as a title, choose date/time and duration, and complete it in the calendar app.
+- [ ] Set an alarm and verify Android shows its alarm creation UI.
+
+- [ ] On Android 15 / Samsung One UI, verify the status bar does not overlap the header and the four bottom tabs sit above the system navigation/gesture area.
+- [ ] Open Assistant with the keyboard visible; verify the content resizes and the bottom navigation does not cover the text editor or microphone controls.
+- [ ] Deny microphone permission and tap Start dictation; verify permission guidance appears without a crash.
+- [ ] Grant microphone permission with no imported model; verify the Import model prompt appears and no online recognizer is invoked.
+- [ ] Import a valid GGML Whisper model and dictate English, then Hindi; verify recognized text is inserted into the writing field.
+- [ ] Test a build/device where the native speech library cannot load; verify a readable offline-runtime error appears instead of an app crash.
+- [ ] Tap Read aloud immediately after opening Assistant; verify the request waits for TTS initialization.
+- [ ] Test an installed offline English and Hindi TTS voice; verify the selected language is spoken and no network voice is chosen.
+
+- [ ] Import a multilingual Whisper model and select Auto detect; speak "Call Mom" and verify local contact lookup finds the saved contact without typing a number.
+- [ ] Deny Contacts permission during "Call Mom"; verify MyAssist explains why lookup cannot proceed and does not open an incorrect contact.
+- [ ] Grant Contacts permission; test duplicate names and verify a chooser displays each matching name and number before dialer hand-off.
+- [ ] Speak "Text Rahul saying I am running late"; verify the correct contact and message body are prefilled in the SMS composer, but not sent.
+- [ ] Speak "मुझे पापा को फोन करो"; verify Hindi contact-name lookup resolves पापा and asks for confirmation.
+- [ ] Speak "turn on flashlight"; verify the confirmation dialog appears before torch control is handed to Phone Control Center.
+- [ ] Speak a command with Auto detect in both Hindi and English and verify it is transcribed and routed to the correct review step.
+
 ## Dictation and TTS (airplane mode)
 
 - [ ] Import a compatible multilingual GGML model from local storage.
