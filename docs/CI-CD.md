@@ -4,7 +4,7 @@ MyAssist follows the signed-APK release pattern used by MyAdv, with a separate d
 
 ## Pipeline
 
-- Pull requests: offline-manifest check, installer-script syntax checks, Android lint, unit tests, debug APK build, APK pre-install verification, and a 30-day debug artifact.
+- Pull requests: offline-manifest check, installer-script syntax checks, Android lint, unit tests, debug APK build, APK pre-install verification, and a 30-day debug artifact. When the persistent signing secrets are configured, the debug artifact uses the same stable signing identity; otherwise it uses a temporary runner key and is not suitable as an in-place update.
 - Pushes to `feature/local-command-router`: the same CI validation.
 - Pushes to `main`: CI validation followed by a signed release APK, package/signature/alignment verification, SHA-256 checksum, signing-certificate report, and a 90-day release artifact.
 - Version tags such as `v1.0.0`: the same signed release build plus a GitHub Release containing the APK and verification files.
