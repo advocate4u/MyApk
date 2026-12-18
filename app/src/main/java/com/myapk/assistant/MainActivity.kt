@@ -628,6 +628,33 @@ class MainActivity : Activity() {
                     content.addView(TextView(this).apply { text = "Search returns locally extracted source passages with page references. It does not generate legal advice; verify the original document before relying on it."; textSize = 12f; setTextColor(Color.DKGRAY); setPadding(0,14,0,8) })
                 }
                 else -> {
+                    content.addView(sectionLabel("SETTINGS", "Speech, privacy, floating access and device integration."))
+                    val ttsCard = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(14), dp(12), dp(14), dp(12))
+                        background = MyAssistDesign.cardBackground(this@MainActivity)
+                    }
+                    ttsCard.addView(TextView(this).apply { text = "🔊  Text-to-Speech (TTS)"; textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(MyAssistDesign.INK) })
+                    ttsCard.addView(TextView(this).apply { text = if (ttsReady) "Installed system TTS • Hindi & English availability depends on downloaded voices" else "Checking installed system TTS…"; textSize = 12f; setTextColor(MyAssistDesign.MUTED); setPadding(0, dp(4), 0, dp(4)) })
+                    ttsCard.addView(button("Open TTS settings") { openTtsSettings() })
+                    content.addView(ttsCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+                    val speechCard = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(14), dp(12), dp(14), dp(12))
+                        background = MyAssistDesign.cardBackground(this@MainActivity)
+                    }
+                    speechCard.addView(TextView(this).apply { text = "🎙  Speech Recognition"; textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(MyAssistDesign.INK) })
+                    speechCard.addView(TextView(this).apply { text = speechStatusMessage(); textSize = 12f; setTextColor(MyAssistDesign.MUTED); setPadding(0, dp(4), 0, dp(4)) })
+                    speechCard.addView(button("Import / manage offline Whisper model") { chooseSpeechModel() })
+                    content.addView(speechCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+                    val privacyCard = TextView(this).apply {
+                        text = "🛡  Privacy & Security\\nLocal storage • No Internet permission • Offline processing\\nPersonal documents and speech models stay on this device."
+                        textSize = 13f
+                        setTextColor(MyAssistDesign.INK)
+                        setPadding(dp(14), dp(14), dp(14), dp(14))
+                        background = MyAssistDesign.cardBackground(this@MainActivity)
+                    }
+                    content.addView(privacyCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
                     content.addView(sectionLabel("PHONE & DEVICE", "Open Android controls for connectivity, display, sound and permissions."))
                     content.addView(button("Phone Control Center") { startActivity(Intent(this@MainActivity, PhoneControlActivity::class.java)) })
                     content.addView(sectionLabel("FLOATING ASSISTANT", "Show the movable assistant bubble when the keyboard is visible."))
